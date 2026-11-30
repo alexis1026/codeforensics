@@ -1,0 +1,11 @@
+{
+  "_nota": "Etiquetas escritas ANTES de ejecutar la herramienta, segun la definicion de cada regla del catalogo (presencia a nivel de archivo).",
+  "programs/A_inventario_con_problemas.py": ["1.01", "1.03", "1.07", "1.08", "1.10", "1.12", "2.01", "2.03", "3.02", "3.07", "3.09", "3.10", "3.11", "3.14"],
+  "programs/A_inventario_limpio.py": [],
+  "programs/B_backup_con_problemas.py": ["1.02", "1.03", "1.06", "1.09", "1.13", "2.05", "2.08", "2.12", "2.13", "3.02", "3.03", "3.04", "3.07", "3.08", "3.09", "3.11", "3.13", "3.14"],
+  "programs/B_backup_limpio.py": [],
+  "programs/C_app_con_problemas.py": ["1.07", "2.01", "2.03", "2.04", "2.06", "2.07", "2.09", "2.10", "2.11", "2.14", "3.07", "3.14"],
+  "programs/C_app_limpia.py": [],
+  "programs/D_estadisticas_con_problemas.py": ["1.04", "1.08", "1.09", "1.10", "1.11", "1.12", "1.14", "3.07", "3.08", "3.09", "3.11", "3.12", "3.13", "3.14"],
+  "programs/D_estadisticas_limpio.py": []
+}

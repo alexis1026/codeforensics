@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>CodeForensics: auditar código Python con evidencia</title>
+<meta name="description" content="Herramienta de análisis estático que identifica errores, vulnerabilidades y malas prácticas en código Python, y estima con cautela si un código parece generado con IA.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body id="top">
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top">CodeForensics<small>Auditoría de código con evidencia</small></a>
+    <a class="repo" href="https://github.com/alexis1026/codeforensics">Repositorio</a>
+  </div>
+</header>
+
+<div class="page">
+<nav class="toc" aria-label="Índice">
+  <h2>Contenido</h2>
+  <ol>
+    <li><a href="#resumen">Resumen</a></li>
+    <li><a href="#introduccion">1. Introducción</a></li>
+    <li><a href="#objetivos">2. Objetivos</a></li>
+    <li><a href="#alcance">3. Alcance</a></li>
+    <li><a href="#fundamento">4. Fundamento</a></li>
+    <li><a href="#arquitectura">5. Arquitectura</a></li>
+    <li><a href="#reglas">6. Catálogo de reglas</a></li>
+    <li><a href="#origen">7. Origen por IA</a></li>
+    <li><a href="#puntuacion">8. Puntuación</a></li>
+    <li><a href="#evaluacion">9. Evaluación</a>
+      <ol>
+        <li><a href="#diseno">Diseño</a></li>
+        <li><a href="#rq1">Cobertura frente a la línea base</a></li>
+        <li><a href="#rq2">Código humano real</a></li>
+        <li><a href="#rq3">Origen por IA</a></li>
+        <li><a href="#amenazas">Amenazas a la validez</a></li>
+      </ol></li>
+    <li><a href="#discusion">10. Discusión</a></li>
+    <li><a href="#probar">11. Pruébala en el navegador</a></li>
+    <li><a href="#uso">12. Instalar y usar</a>
+      <ol>
+        <li><a href="#instalar">Instalar</a></li>
+        <li><a href="#comprobar">Comprobar</a></li>
+        <li><a href="#que-esperar">Qué esperar</a></li>
+        <li><a href="#si-falla">Si algo falla</a></li>
+        <li><a href="#skill">Skill de Claude</a></li>
+        <li><a href="#reproducir">Reproducir la evaluación</a></li>
+      </ol></li>
+    <li><a href="#evalua">13. Evalúala tú</a></li>
+    <li><a href="#futuro">14. Trabajo futuro</a></li>
+    <li><a href="#referencias">Referencias</a></li>
+  </ol>
+</nav>
+
+<article id="contenido">
+<header class="hero">
+  <p class="eyebrow">Buenas prácticas de programación</p>
+  <h1>Auditar código Python <em>con evidencia</em>: errores, malas prácticas y origen por IA</h1>
+  <p class="lede">CodeForensics es una herramienta de análisis estático que señala dónde y por qué un programa Python tiene problemas, y añade, con cautela, un indicio de si parece generado con un asistente de IA.</p>
+  <ul class="tags"><li>Calidad de software</li><li>Análisis estático</li><li>Python</li><li>IA y código</li></ul>
+  <dl class="meta">
+    <div><dt>Autor</dt><dd>Boza Acuña, Alexis</dd></div>
+    <div><dt>Curso</dt><dd>SI806U Desarrollo Adaptativo e Integración de Software</dd></div>
+    <div><dt>Docente</dt><dd>Carlos Alberto Janjachi Toribio</dd></div>
+    <div><dt>Fecha</dt><dd>29 de noviembre de 2026</dd></div>
+  </dl>
+  <a class="btn" href="https://github.com/alexis1026/codeforensics">Ver repositorio en GitHub</a>
+  <a class="btn alt" href="#probar">Probarla sin instalar</a>
+  <div class="stat-row"><div class="stat"><b>42</b><span>reglas en 3 prácticas</span></div><div class="stat"><b>1.00</b><span>exhaustividad en los 8 programas</span></div><div class="stat"><b>93 %</b><span>coincide con la regla (código humano real)</span></div><div class="stat"><b>0.62</b><span>AUC del origen IA en la prueba reservada</span></div></div>
+</header>
+
+<section id="resumen">
+<h2>Resumen</h2>
+<p>CodeForensics analiza programas Python de un solo archivo sin ejecutarlos. Detecta 42 patrones agrupados en tres prácticas (fiabilidad, seguridad y mantenibilidad) y añade una estimación exploratoria del origen del código. Cada hallazgo indica la línea, la evidencia, la severidad, la confianza y una referencia normativa (CWE, OWASP, PEP 8, Clean Code).</p>
+<p>En 8 programas de cuatro dominios con 58 problemas etiquetados, la herramienta cubrió todos (F1 = 1.00), frente a una exhaustividad de 0.72 de ruff, pylint y bandit combinados. Como las reglas y los datos comparten autor, ese resultado mide cobertura y no precisión. En una revisión manual de 44 hallazgos sobre código humano real (24 módulos de la biblioteca estándar), 93 % coincidía con la definición de la regla y 64 % era accionable. El indicio de origen por IA resultó débil: AUC 0.87 en desarrollo y 0.62 en un conjunto de prueba reservado de 12 archivos.</p>
+</section>
+
+<section id="introduccion">
+<h2><span class="num">1</span>Introducción</h2>
+<p>Los asistentes de IA producen código con rapidez, pero revisar ese código sigue siendo manual, lento y dependiente del criterio de cada persona. Pedirle a un modelo de lenguaje que "revise" un programa tampoco resuelve el problema: la respuesta puede cambiar entre ejecuciones y puede afirmar defectos que no existen.</p>
+<p>Este trabajo propone una alternativa: reglas deterministas, escritas sobre el árbol sintáctico del programa, de modo que cada hallazgo se pueda localizar, verificar y repetir. La pregunta sobre el origen del código se trata aparte, como un indicio probabilístico y no como un veredicto.</p>
+<h3>Contribuciones</h3>
+<ul>
+  <li>Un catálogo de 42 reglas en tres prácticas, cada una con su referencia (CWE, OWASP, PEP 8, entre otras).</li>
+  <li>Un formato de hallazgo único y un reporte compacto, con puntajes reproducibles.</li>
+  <li>Una evaluación con fragmentos, programas por dominio, código humano real y una línea base (ruff, pylint, bandit), con sus limitaciones declaradas.</li>
+  <li>Un detector de origen por IA con una evaluación honesta de sus límites.</li>
+</ul>
+<div class="callout"><strong class="t">Importante</strong><p>Ningún análisis estático demuestra la ausencia de errores, y ninguna heurística demuestra la autoría. La herramienta señala dónde mirar; la decisión final es de una persona.</p></div>
+</section>
+
+<section id="objetivos">
+<h2><span class="num">2</span>Objetivos</h2>
+<p>El laboratorio plantea tres preguntas sobre un programa. Cada una se responde con un tipo distinto de evidencia.</p>
+<figure>
+<div class="cards">
+  <div class="card"><div class="kicker">Pregunta 1</div><h3>¿Lo generó una IA?</h3><p>Indicios medibles (comentarios, docstrings, nombres, formato, importaciones inexistentes).</p><p><b>Entrega:</b> probabilidad, confianza y señales con evidencia. Es un indicio, no un veredicto.</p></div>
+  <div class="card"><div class="kicker">Pregunta 2</div><h3>¿Tiene errores?</h3><p>Defectos de funcionamiento y vulnerabilidades (prácticas P1 y P2).</p><p><b>Entrega:</b> línea, evidencia, severidad y referencia CWE.</p></div>
+  <div class="card"><div class="kicker">Pregunta 3</div><h3>¿Tiene malas prácticas?</h3><p>Complejidad, nombres, duplicación y estructura (práctica P3).</p><p><b>Entrega:</b> línea, evidencia, umbral superado y referencia.</p></div>
+</div>
+<figcaption><b>Figura 1.</b> Las tres preguntas y la evidencia que entrega la herramienta en cada caso.</figcaption>
+</figure>
+<p>La herramienta solo <b>identifica y documenta</b>. No corrige el código: esa tarea corresponde a quien programa o audita.</p>
+</section>
+
+<section id="alcance">
+<h2><span class="num">3</span>Alcance</h2>
+<p>El alcance es deliberadamente estrecho: un lenguaje, tres prácticas y programas pequeños o medianos. Así cada regla se puede probar y medir.</p>
+<figure>
+<div class="cards">
+  <div class="card in"><div class="kicker">Dentro</div><h3>Qué cubre</h3><ul><li>Python, programas de un solo archivo (unas 50 a 500 líneas)</li><li>3 prácticas, 42 reglas</li><li>Salida en Markdown y JSON</li><li>Umbrales configurables</li></ul></div>
+  <div class="card out"><div class="kicker">Fuera</div><h3>Qué no cubre</h3><ul><li>Proyectos multiarchivo grandes y otros lenguajes</li><li>Ejecutar el programa o validar su lógica de negocio</li><li>Corregir el código</li><li>Capa con modelo de lenguaje (trabajo futuro)</li></ul></div>
+</div>
+<figcaption><b>Figura 2.</b> Qué entra y qué no entra en esta versión (0.1.0).</figcaption>
+</figure>
+<p>Las reglas de seguridad solo se activan cuando el código toca el exterior (base de datos, archivos, comandos, red). Por eso la evaluación usa cuatro dominios de código:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Dominio</th><th>Ejemplo</th><th>Prácticas que más activa</th></tr></thead>
+<tbody>
+<tr><td>A. Aplicación con base de datos</td><td>Gestor de inventario con SQLite</td><td>P2 (inyección SQL, credenciales), P1, P3</td></tr>
+<tr><td>B. Script de archivos y sistema</td><td>Respaldo de carpetas</td><td>P1 (recursos, excepciones), P2 (comandos, rutas)</td></tr>
+<tr><td>C. Servicio web mínimo</td><td>API con Flask</td><td>P2 (depuración, TLS, secretos), P1, P3</td></tr>
+<tr><td>D. Utilidades y algoritmos</td><td>Estadísticas, validadores</td><td>P1 (off-by-one, división), P3</td></tr>
+</tbody></table><caption>Tabla 1. Dominios de código usados en la evaluación.</caption></div>
+</section>
+
+<section id="fundamento">
+<h2><span class="num">4</span>Fundamento</h2>
+<p>Las tres prácticas se eligieron por su relevancia práctica y porque tienen respaldo en estándares reconocidos. El catálogo de CWE y el OWASP Top 10 dan un vocabulario común para las vulnerabilidades. La norma ISO/IEC 25010 define qué significa mantenibilidad, y Clean Code, SOLID y el catálogo de Fowler convierten esa calidad en síntomas observables en el código.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Práctica</th><th>Qué agrupa</th><th>Fuentes principales</th></tr></thead>
+<tbody>
+<tr><td><b>P1 · Fiabilidad</b></td><td>Manejo de excepciones y recursos; errores de lógica típicos (off-by-one, comparaciones, división, bucles)</td><td>CWE, SEI CERT, documentación de pylint y ruff</td></tr>
+<tr><td><b>P2 · Seguridad</b></td><td>Secretos, inyección SQL y de comandos, deserialización, criptografía débil, TLS, configuración</td><td>CWE Top 25, OWASP Top 10, bandit</td></tr>
+<tr><td><b>P3 · Mantenibilidad</b></td><td>Complejidad, tamaño, nombres, duplicación, estado global, documentación</td><td>ISO/IEC 25010, McCabe, Clean Code, Fowler, PEP 8 y PEP 257</td></tr>
+</tbody></table><caption>Tabla 2. Las tres prácticas y sus fuentes.</caption></div>
+<div class="callout warn"><strong class="t">Límite</strong><p>Los umbrales de P3 (por ejemplo, complejidad máxima de 10 o 50 líneas por función) son valores orientativos, configurables, no leyes. Se declaran y se pueden cambiar con un archivo JSON.</p></div>
+</section>
+
+<section id="arquitectura">
+<h2><span class="num">5</span>Arquitectura</h2>
+<figure>
+<svg class="fig" viewBox="0 0 900 380" role="img" aria-labelledby="t3 d3">
+<title id="t3">Arquitectura de CodeForensics</title>
+<desc id="d3">Un archivo Python entra al cargador, que construye el árbol sintáctico. De ahí salen dos módulos: reglas de fiabilidad, seguridad y mantenibilidad, y señales de origen por IA. Ambos producen hallazgos con un formato único, que alimentan la puntuación y el reporte. Una capa con modelo de lenguaje aparece punteada como trabajo futuro.</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+<rect class="box" x="10" y="150" width="130" height="70" rx="12"/><text x="75" y="182" font-size="14" font-weight="600" text-anchor="middle">archivo.py</text><text class="muted" x="75" y="201" font-size="12" text-anchor="middle">código fuente</text>
+<rect class="box" x="190" y="150" width="140" height="70" rx="12"/><text x="260" y="180" font-size="14" font-weight="600" text-anchor="middle">Cargador</text><text class="muted" x="260" y="199" font-size="12" text-anchor="middle">árbol sintáctico (AST)</text>
+<rect class="box accent" x="390" y="40" width="210" height="110" rx="12"/><text x="495" y="66" font-size="14" font-weight="600" text-anchor="middle">Reglas deterministas</text>
+<text class="muted" x="495" y="88" font-size="12" text-anchor="middle">P1 Fiabilidad · 14</text><text class="muted" x="495" y="106" font-size="12" text-anchor="middle">P2 Seguridad · 14</text><text class="muted" x="495" y="124" font-size="12" text-anchor="middle">P3 Mantenibilidad · 14</text>
+<rect class="box accent" x="390" y="200" width="210" height="80" rx="12"/><text x="495" y="228" font-size="14" font-weight="600" text-anchor="middle">Origen por IA</text><text class="muted" x="495" y="248" font-size="12" text-anchor="middle">18 señales · opcional PyPI</text><text class="muted" x="495" y="264" font-size="12" text-anchor="middle">resultado: indicio, no veredicto</text>
+<rect class="box dash" x="390" y="305" width="210" height="58" rx="12"/><text x="495" y="331" font-size="13" text-anchor="middle">Capa con LLM</text><text class="muted" x="495" y="349" font-size="12" text-anchor="middle">trabajo futuro (--llm)</text>
+<rect class="box" x="650" y="130" width="120" height="110" rx="12"/><text x="710" y="165" font-size="14" font-weight="600" text-anchor="middle">Hallazgos</text><text class="muted" x="710" y="185" font-size="12" text-anchor="middle">formato único:</text><text class="muted" x="710" y="201" font-size="12" text-anchor="middle">regla, línea,</text><text class="muted" x="710" y="217" font-size="12" text-anchor="middle">severidad, ref.</text>
+<rect class="box" x="800" y="60" width="92" height="64" rx="12"/><text x="846" y="90" font-size="13" font-weight="600" text-anchor="middle">Puntaje</text><text class="muted" x="846" y="108" font-size="11" text-anchor="middle">0-100 · 0-10</text>
+<rect class="box" x="800" y="240" width="92" height="64" rx="12"/><text x="846" y="270" font-size="13" font-weight="600" text-anchor="middle">Reporte</text><text class="muted" x="846" y="288" font-size="11" text-anchor="middle">MD · JSON</text>
+<path class="arrow" d="M140 185H188" marker-end="url(#ah)"/><path class="arrow" d="M330 185C360 185 360 95 388 95" marker-end="url(#ah)"/><path class="arrow" d="M330 185C360 185 360 240 388 240" marker-end="url(#ah)"/>
+<path class="arrow" d="M600 95C625 95 625 160 648 160" marker-end="url(#ah)"/><path class="arrow" d="M600 240C625 240 625 205 648 205" marker-end="url(#ah)"/>
+<path class="arrow" d="M770 160C785 160 785 100 798 100" marker-end="url(#ah)"/><path class="arrow" d="M770 210C785 210 785 270 798 270" marker-end="url(#ah)"/>
+<path class="arrow" d="M600 334C640 334 640 250 648 235" stroke-dasharray="5 5" marker-end="url(#ah)"/>
+</svg>
+<figcaption><b>Figura 3.</b> Flujo de CodeForensics. La capa con modelo de lenguaje (punteada) no está implementada en esta versión.</figcaption>
+</figure>
+<h3>Componentes</h3>
+<ul>
+  <li><b>Cargador.</b> Lee el archivo y construye el árbol sintáctico (AST) con el módulo <code>ast</code> de Python.</li>
+  <li><b>Reglas.</b> Cada regla es una función registrada con un decorador. Recorre el árbol y devuelve línea y mensaje.</li>
+  <li><b>Origen por IA.</b> Calcula señales con la biblioteca estándar; <code>black</code>, <code>pyspellchecker</code> y la consulta a PyPI son opcionales.</li>
+  <li><b>Hallazgo.</b> Formato único: regla, práctica, severidad, confianza, línea, evidencia, referencia y mensaje.</li>
+  <li><b>Puntuación y reporte.</b> Aplican las fórmulas de la sección 8 y generan Markdown o JSON.</li>
+</ul>
+<h3>Decisiones de diseño</h3>
+<ul>
+  <li><b>Determinismo.</b> El mismo archivo produce siempre el mismo resultado, sin clave de API.</li>
+  <li><b>Sin ejecutar el código analizado.</b> Evita riesgos y no depende del entorno.</li>
+  <li><b>Sin dependencias obligatorias.</b> El núcleo usa solo la biblioteca estándar.</li>
+  <li><b>Confianza explícita.</b> Las reglas heurísticas (†) se marcan con confianza media.</li>
+</ul>
+<h3 id="agregar-regla">Cómo agregar una regla</h3>
+<pre><code>@rule("1.15", "P1", "Mi nueva regla", "Media", "CWE-xxx")
+def mi_regla(ctx):
+    for node in ast.walk(ctx.tree):
+        if ...:                        # condición sobre el árbol
+            yield node.lineno, "Mensaje para el reporte"</code></pre>
+<p>Basta añadir la función y un par de fragmentos (caso con error y versión corregida) en <code>eval/fragments.py</code>. Las pruebas la verifican automáticamente.</p>
+</section>
+
+<section id="reglas">
+<h2><span class="num">6</span>Catálogo de reglas</h2>
+<p>Son 42 reglas, 14 por práctica. Las marcadas con <span class="dagger">†</span> son heurísticas. Cada regla tiene una referencia y, cuando existe, un código equivalente en ruff, pylint o bandit, que se usó como línea base.</p>
+<details><summary><span>P1 · Fiabilidad</span><span>14 reglas</span></summary><div class="tablewrap"><table><thead><tr><th>ID</th><th>Patrón detectado</th><th>Severidad</th><th>Referencia</th></tr></thead><tbody><tr><td><code>1.01</code></td><td>except desnudo</td><td><span class="sev Media">Media</span></td><td>CWE-396 · pylint W0702 · ruff E722</td></tr><tr><td><code>1.02</code></td><td>Excepción demasiado amplia sin relanzar</td><td><span class="sev Media">Media</span></td><td>CWE-396 · ruff BLE001</td></tr><tr><td><code>1.03</code></td><td>Excepción silenciada</td><td><span class="sev Alta">Alta</span></td><td>CWE-390 · bandit B110/B112</td></tr><tr><td><code>1.04</code></td><td>raise de excepción genérica</td><td><span class="sev Baja">Baja</span></td><td>CWE-397</td></tr><tr><td><code>1.05</code></td><td>return/break/continue dentro de finally</td><td><span class="sev Media">Media</span></td><td>CWE-584</td></tr><tr><td><code>1.06</code></td><td>open() sin with ni close</td><td><span class="sev Media">Media</span></td><td>CWE-772 · ruff SIM115</td></tr><tr><td><code>1.07</code></td><td>Conexión o recurso sin cerrar <span class="dagger" title="Heurística: confianza media">†</span></td><td><span class="sev Media">Media</span></td><td>CWE-772</td></tr><tr><td><code>1.08</code></td><td>Argumento mutable por defecto</td><td><span class="sev Alta">Alta</span></td><td>pylint W0102 · ruff B006</td></tr><tr><td><code>1.09</code></td><td>Posible error off-by-one</td><td><span class="sev Alta">Alta</span></td><td>CWE-193</td></tr><tr><td><code>1.10</code></td><td>Comparación incorrecta (None/booleanos/identidad)</td><td><span class="sev Media">Media</span></td><td>pylint C0121 · ruff E711/E712/F632</td></tr><tr><td><code>1.11</code></td><td>Igualdad exacta con flotantes <span class="dagger" title="Heurística: confianza media">†</span></td><td><span class="sev Baja">Baja</span></td><td>CWE-1077</td></tr><tr><td><code>1.12</code></td><td>División sin proteger contra cero <span class="dagger" title="Heurística: confianza media">†</span></td><td><span class="sev Media">Media</span></td><td>CWE-369</td></tr><tr><td><code>1.13</code></td><td>Modificar la colección mientras se itera</td><td><span class="sev Media">Media</span></td><td>Patrón clásico de Python</td></tr><tr><td><code>1.14</code></td><td>Bucle infinito sin salida</td><td><span class="sev Alta">Alta</span></td><td>CWE-835</td></tr></tbody></table></div></details>
+<details open><summary><span>P2 · Seguridad</span><span>14 reglas</span></summary><div class="tablewrap"><table><thead><tr><th>ID</th><th>Patrón detectado</th><th>Severidad</th><th>Referencia</th></tr></thead><tbody><tr><td><code>2.01</code></td><td>Credencial literal en el código</td><td><span class="sev Crítica">Crítica</span></td><td>CWE-798 · bandit B105/B106</td></tr><tr><td><code>2.02</code></td><td>Credencial como valor por defecto</td><td><span class="sev Alta">Alta</span></td><td>CWE-798 · bandit B107</td></tr><tr><td><code>2.03</code></td><td>SQL construido por concatenación o formato</td><td><span class="sev Crítica">Crítica</span></td><td>CWE-89 · bandit B608</td></tr><tr><td><code>2.04</code></td><td>Uso de eval/exec</td><td><span class="sev Crítica">Crítica</span></td><td>CWE-95 · bandit B307/B102</td></tr><tr><td><code>2.05</code></td><td>Ejecución insegura de comandos del sistema</td><td><span class="sev Alta">Alta</span></td><td>CWE-78 · bandit B602/B605</td></tr><tr><td><code>2.06</code></td><td>Deserialización insegura (pickle/marshal)</td><td><span class="sev Alta">Alta</span></td><td>CWE-502 · bandit B301</td></tr><tr><td><code>2.07</code></td><td>yaml.load sin cargador seguro</td><td><span class="sev Alta">Alta</span></td><td>CWE-502 · bandit B506</td></tr><tr><td><code>2.08</code></td><td>Algoritmo de hash débil (MD5/SHA-1)</td><td><span class="sev Media">Media</span></td><td>CWE-327/328 · bandit B324</td></tr><tr><td><code>2.09</code></td><td>random usado para valores sensibles</td><td><span class="sev Media">Media</span></td><td>CWE-330 · bandit B311</td></tr><tr><td><code>2.10</code></td><td>Verificación TLS/certificados desactivada</td><td><span class="sev Alta">Alta</span></td><td>CWE-295 · bandit B501</td></tr><tr><td><code>2.11</code></td><td>Modo depuración activo</td><td><span class="sev Media">Media</span></td><td>CWE-489 · bandit B201</td></tr><tr><td><code>2.12</code></td><td>Ruta de archivo construida con entrada del usuario <span class="dagger" title="Heurística: confianza media">†</span></td><td><span class="sev Alta">Alta</span></td><td>CWE-22</td></tr><tr><td><code>2.13</code></td><td>Permisos excesivos en archivos</td><td><span class="sev Media">Media</span></td><td>CWE-732 · bandit B103</td></tr><tr><td><code>2.14</code></td><td>Petición HTTP sin timeout</td><td><span class="sev Media">Media</span></td><td>CWE-400 · bandit B113</td></tr></tbody></table></div></details>
+<details><summary><span>P3 · Mantenibilidad</span><span>14 reglas</span></summary><div class="tablewrap"><table><thead><tr><th>ID</th><th>Patrón detectado</th><th>Severidad</th><th>Referencia</th></tr></thead><tbody><tr><td><code>3.01</code></td><td>Función demasiado larga</td><td><span class="sev Media">Media</span></td><td>Clean Code · SRP</td></tr><tr><td><code>3.02</code></td><td>Demasiados parámetros</td><td><span class="sev Media">Media</span></td><td>pylint R0913 · ruff PLR0913</td></tr><tr><td><code>3.03</code></td><td>Complejidad ciclomática alta</td><td><span class="sev Alta">Alta</span></td><td>McCabe · ruff C901</td></tr><tr><td><code>3.04</code></td><td>Anidamiento excesivo</td><td><span class="sev Media">Media</span></td><td>pylint R1702 · Code Complete</td></tr><tr><td><code>3.05</code></td><td>Demasiadas ramas o sentencias</td><td><span class="sev Media">Media</span></td><td>pylint R0912/R0915</td></tr><tr><td><code>3.06</code></td><td>Clase demasiado grande (God Object)</td><td><span class="sev Alta">Alta</span></td><td>SOLID-SRP · pylint R0904</td></tr><tr><td><code>3.07</code></td><td>Nombres poco descriptivos</td><td><span class="sev Media">Media</span></td><td>Clean Code cap. 2 · pylint C0103</td></tr><tr><td><code>3.08</code></td><td>Convención de nombres incumplida</td><td><span class="sev Baja">Baja</span></td><td>PEP 8</td></tr><tr><td><code>3.09</code></td><td>Números mágicos</td><td><span class="sev Baja">Baja</span></td><td>Clean Code · ruff PLR2004</td></tr><tr><td><code>3.10</code></td><td>Estado global mutable</td><td><span class="sev Media">Media</span></td><td>pylint W0603 · Code Complete</td></tr><tr><td><code>3.11</code></td><td>Imports problemáticos</td><td><span class="sev Baja">Baja</span></td><td>PEP 8 · ruff F403/F401</td></tr><tr><td><code>3.12</code></td><td>Código duplicado</td><td><span class="sev Media">Media</span></td><td>DRY · pylint R0801</td></tr><tr><td><code>3.13</code></td><td>Código comentado <span class="dagger" title="Heurística: confianza media">†</span></td><td><span class="sev Baja">Baja</span></td><td>Clean Code cap. 4 · ruff ERA001</td></tr><tr><td><code>3.14</code></td><td>Falta de docstring en elemento público</td><td><span class="sev Baja">Baja</span></td><td>PEP 257 · pylint C0116</td></tr></tbody></table></div></details>
+<p class="muted" style="color:var(--muted);font-size:.88rem">Tabla 3. Catálogo de reglas por práctica (desplegable). De las 42 reglas, 33 tienen un código equivalente aproximado en al menos una de las tres herramientas.</p>
+</section>
+
+<section id="origen">
+<h2><span class="num">7</span>Origen por IA</h2>
+<p>El módulo suma 12 señales a favor de IA y resta 6 a favor de autoría humana, con un máximo de puntos por señal. El resultado es una probabilidad de 0 a 100 con un nivel de confianza (baja, media o alta) que depende de cuántas señales independientes aparecen y del tamaño del código.</p>
+<div class="tablewrap"><table><thead><tr><th>ID</th><th>Señal</th><th>Dirección</th><th class="num">Puntos máx.</th></tr></thead><tbody><tr><td><code>S1</code></td><td>Comentarios que repiten el código</td><td>A favor de IA</td><td class="num">+12</td></tr><tr><td><code>S2</code></td><td>Docstrings uniformes y completos</td><td>A favor de IA</td><td class="num">+10</td></tr><tr><td><code>S3</code></td><td>Nombres genéricos de manual</td><td>A favor de IA</td><td class="num">+8</td></tr><tr><td><code>S4</code></td><td>Defensividad excesiva</td><td>A favor de IA</td><td class="num">+8</td></tr><tr><td><code>S5</code></td><td>Formato impecable (black)</td><td>A favor de IA</td><td class="num">+6</td></tr><tr><td><code>S6</code></td><td>Estructura de tutorial</td><td>A favor de IA</td><td class="num">+8</td></tr><tr><td><code>S7</code></td><td>Frases típicas de asistentes</td><td>A favor de IA</td><td class="num">+10</td></tr><tr><td><code>S8</code></td><td>Funcionalidad extra no solicitada</td><td>A favor de IA</td><td class="num">+6</td></tr><tr><td><code>S9</code></td><td>Dependencias inexistentes o APIs obsoletas</td><td>A favor de IA</td><td class="num">+14</td></tr><tr><td><code>S10</code></td><td>Valores de ejemplo genéricos</td><td>A favor de IA</td><td class="num">+6</td></tr><tr><td><code>S11</code></td><td>Historial git de un solo commit</td><td>A favor de IA</td><td class="num">+6</td></tr><tr><td><code>S12</code></td><td>Ausencia total de señales humanas</td><td>A favor de IA</td><td class="num">+6</td></tr><tr><td><code>H1</code></td><td>Errores ortográficos en comentarios</td><td>A favor de humano</td><td class="num">−10</td></tr><tr><td><code>H2</code></td><td>Estilos mezclados</td><td>A favor de humano</td><td class="num">−8</td></tr><tr><td><code>H3</code></td><td>Restos de depuración o código comentado</td><td>A favor de humano</td><td class="num">−8</td></tr><tr><td><code>H4</code></td><td>Contexto real (tickets, fechas, TODO/FIXME)</td><td>A favor de humano</td><td class="num">−10</td></tr><tr><td><code>H5</code></td><td>Errores de lógica típicos de una persona</td><td>A favor de humano</td><td class="num">−5</td></tr><tr><td><code>H6</code></td><td>Historial git con evolución gradual</td><td>A favor de humano</td><td class="num">−8</td></tr></tbody></table></div>
+<p class="muted" style="color:var(--muted);font-size:.88rem">Tabla 4. Señales del detector y su peso máximo. Los pesos son criterios propuestos, no estándares.</p>
+<p>Con la opción <code>--online</code> se consulta PyPI para comprobar si los paquetes importados existen, una falla típica del código inventado por un modelo. Sin conexión, esa verificación se omite y el reporte lo indica.</p>
+<div class="callout bad"><strong class="t">Advertencia</strong><p>Esta estimación es probabilística. El código humano muy pulido puede parecer de IA, y el código de IA editado puede parecer humano. Como se ve en la sección 9, el detector actual es un indicio débil. No debe usarse como única base de una decisión sobre una persona.</p></div>
+</section>
+
+<section id="puntuacion">
+<h2><span class="num">8</span>Puntuación</h2>
+<p>Los errores (P1 y P2) restan a la <b>Fiabilidad y Seguridad</b>; las malas prácticas (P3) restan a la <b>Mantenibilidad</b>. La calidad global combina ambas.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Indicador</th><th>Fórmula</th></tr></thead>
+<tbody>
+<tr><td>Fiabilidad y Seguridad</td><td><code>100 − (20·Críticos + 10·Altos + 4·Medios + 1·Bajos)</code></td></tr>
+<tr><td>Mantenibilidad</td><td><code>100 − (5·Altas + 2·Medias + 0,5·Bajas)</code> (tope de 40 puntos si el código tiene menos de 100 líneas)</td></tr>
+<tr><td>Calidad global (0-10)</td><td><code>0,55·Fiabilidad + 0,45·Mantenibilidad</code>, en escala de 0 a 10</td></tr>
+<tr><td>Veredicto</td><td>≥ 9 Excelente · ≥ 7,5 Bueno · ≥ 6 Aceptable · ≥ 4 Deficiente · &lt; 4 Crítico</td></tr>
+<tr><td>Regla de veto</td><td>Un hallazgo Crítico de seguridad limita el veredicto a "Deficiente"</td></tr>
+</tbody></table><caption>Tabla 5. Fórmulas de puntuación. Los pesos son criterios propuestos.</caption></div>
+</section>
+
+<section id="evaluacion">
+<h2><span class="num">9</span>Evaluación</h2>
+<h3 id="diseno">Diseño</h3>
+<p>Se plantearon tres preguntas de investigación:</p>
+<ul>
+  <li><b>RQ1.</b> ¿Cubre la herramienta los problemas conocidos de programas de varios dominios, en comparación con ruff, pylint y bandit?</li>
+  <li><b>RQ2.</b> ¿Qué tan precisas son sus reglas sobre código humano real?</li>
+  <li><b>RQ3.</b> ¿Qué tan fiable es el indicio de origen por IA?</li>
+</ul>
+<p>Conjuntos usados: 42 pares de fragmentos (caso con error y versión corregida), 8 programas por dominio con etiquetas escritas antes de ejecutar la herramienta, 24 módulos de la biblioteca estándar de Python como código humano real, y programas generados por un asistente de IA sin editar. Las herramientas de línea base se ejecutaron con su configuración por defecto.</p>
+<div class="callout warn"><strong class="t">Cómo leer los resultados</strong><p>Las reglas, los fragmentos y los programas por dominio tienen el mismo autor. Esas secciones miden cobertura de las definiciones y no precisión sobre código ajeno. La evidencia independiente es la revisión de código humano real y el conjunto de prueba reservado del origen por IA.</p></div>
+
+<h3 id="rq1">RQ1. Cobertura frente a la línea base</h3>
+<figure>
+<div class="legend"><span><i style="background:var(--c1)"></i>CodeForensics</span><span><i style="background:var(--c2)"></i>ruff</span><span><i style="background:var(--c3)"></i>pylint</span><span><i style="background:var(--c4)"></i>bandit</span><span><i style="background:var(--c5)"></i>ruff + pylint + bandit</span></div><svg class="fig" viewBox="0 0 880 340" role="img" aria-labelledby="t1 d1"><title id="t1">F1 por práctica y herramienta</title><desc id="d1">Barras agrupadas con el F1 de CodeForensics, ruff, pylint, bandit y la unión de las tres, en las tres prácticas y en total.</desc><line class="grid" x1="46" x2="870" y1="282.0" y2="282.0"/><text class="muted" x="38" y="286.0" font-size="11" text-anchor="end">0.00</text><line class="grid" x1="46" x2="870" y1="216.5" y2="216.5"/><text class="muted" x="38" y="220.5" font-size="11" text-anchor="end">0.25</text><line class="grid" x1="46" x2="870" y1="151.0" y2="151.0"/><text class="muted" x="38" y="155.0" font-size="11" text-anchor="end">0.50</text><line class="grid" x1="46" x2="870" y1="85.5" y2="85.5"/><text class="muted" x="38" y="89.5" font-size="11" text-anchor="end">0.75</text><line class="grid" x1="46" x2="870" y1="20.0" y2="20.0"/><text class="muted" x="38" y="24.0" font-size="11" text-anchor="end">1.00</text><rect x="66.0" y="20.0" width="30" height="262.0" rx="3" style="fill:var(--c1)"/><text x="81.0" y="15.0" font-size="11" text-anchor="middle">1.00</text><rect x="100.0" y="101.2" width="30" height="180.8" rx="3" style="fill:var(--c2)"/><text x="115.0" y="96.2" font-size="11" text-anchor="middle">0.69</text><rect x="134.0" y="126.6" width="30" height="155.4" rx="3" style="fill:var(--c3)"/><text x="149.0" y="121.6" font-size="11" text-anchor="middle">0.59</text><rect x="168.0" y="232.2" width="30" height="49.8" rx="3" style="fill:var(--c4)"/><text x="183.0" y="227.2" font-size="11" text-anchor="middle">0.19</text><rect x="202.0" y="101.2" width="30" height="180.8" rx="3" style="fill:var(--c5)"/><text x="217.0" y="96.2" font-size="11" text-anchor="middle">0.69</text><text x="149.0" y="310" font-size="13" font-weight="600" text-anchor="middle">P1 · Fiabilidad</text><rect x="272.0" y="20.0" width="30" height="262.0" rx="3" style="fill:var(--c1)"/><text x="287.0" y="15.0" font-size="11" text-anchor="middle">1.00</text><rect x="306.0" y="28.9" width="30" height="253.1" rx="3" style="fill:var(--c2)"/><text x="321.0" y="23.9" font-size="11" text-anchor="middle">0.97</text><rect x="340.0" y="249.2" width="30" height="32.8" rx="3" style="fill:var(--c3)"/><text x="355.0" y="244.2" font-size="11" text-anchor="middle">0.12</text><rect x="374.0" y="28.9" width="30" height="253.1" rx="3" style="fill:var(--c4)"/><text x="389.0" y="23.9" font-size="11" text-anchor="middle">0.97</text><rect x="408.0" y="28.9" width="30" height="253.1" rx="3" style="fill:var(--c5)"/><text x="423.0" y="23.9" font-size="11" text-anchor="middle">0.97</text><text x="355.0" y="310" font-size="13" font-weight="600" text-anchor="middle">P2 · Seguridad</text><rect x="478.0" y="20.0" width="30" height="262.0" rx="3" style="fill:var(--c1)"/><text x="493.0" y="15.0" font-size="11" text-anchor="middle">1.00</text><rect x="512.0" y="88.9" width="30" height="193.1" rx="3" style="fill:var(--c2)"/><text x="527.0" y="83.9" font-size="11" text-anchor="middle">0.74</text><rect x="546.0" y="121.7" width="30" height="160.3" rx="3" style="fill:var(--c3)"/><text x="561.0" y="116.7" font-size="11" text-anchor="middle">0.61</text><text class="muted" x="595.0" y="276" font-size="10" text-anchor="middle">n/a</text><rect x="614.0" y="100.7" width="30" height="181.3" rx="3" style="fill:var(--c5)"/><text x="629.0" y="95.7" font-size="11" text-anchor="middle">0.69</text><text x="561.0" y="310" font-size="13" font-weight="600" text-anchor="middle">P3 · Mantenibilidad</text><rect x="684.0" y="20.0" width="30" height="262.0" rx="3" style="fill:var(--c1)"/><text x="699.0" y="15.0" font-size="11" text-anchor="middle">1.00</text><rect x="718.0" y="74.5" width="30" height="207.5" rx="3" style="fill:var(--c2)"/><text x="733.0" y="69.5" font-size="11" text-anchor="middle">0.79</text><rect x="752.0" y="145.2" width="30" height="136.8" rx="3" style="fill:var(--c3)"/><text x="767.0" y="140.2" font-size="11" text-anchor="middle">0.52</text><rect x="786.0" y="168.8" width="30" height="113.2" rx="3" style="fill:var(--c4)"/><text x="801.0" y="163.8" font-size="11" text-anchor="middle">0.43</text><rect x="820.0" y="81.8" width="30" height="200.2" rx="3" style="fill:var(--c5)"/><text x="835.0" y="76.8" font-size="11" text-anchor="middle">0.76</text><text x="767.0" y="310" font-size="13" font-weight="600" text-anchor="middle">Global</text><line class="axis" x1="46" x2="870" y1="282" y2="282"/></svg>
+<figcaption><b>Figura 4.</b> F1 por práctica y herramienta sobre los 8 programas (58 etiquetas a nivel de archivo). "n/a": la herramienta no tiene reglas equivalentes en esa práctica.</figcaption>
+</figure>
+<div class="tablewrap"><table><thead><tr><th>Herramienta</th><th class="num">VP</th><th class="num">FP</th><th class="num">FN</th><th class="num">Precisión</th><th class="num">Exhaustividad</th><th class="num">F1</th></tr></thead><tbody><tr class="best"><td>CodeForensics</td><td class="num">58</td><td class="num">0</td><td class="num">0</td><td class="num">1.00</td><td class="num">1.00</td><td class="num">1.00</td></tr><tr><td>ruff</td><td class="num">38</td><td class="num">0</td><td class="num">20</td><td class="num">1.00</td><td class="num">0.66</td><td class="num">0.79</td></tr><tr><td>pylint</td><td class="num">24</td><td class="num">10</td><td class="num">34</td><td class="num">0.71</td><td class="num">0.41</td><td class="num">0.52</td></tr><tr><td>bandit</td><td class="num">16</td><td class="num">0</td><td class="num">42</td><td class="num">1.00</td><td class="num">0.28</td><td class="num">0.43</td></tr><tr><td>ruff + pylint + bandit</td><td class="num">42</td><td class="num">10</td><td class="num">16</td><td class="num">0.81</td><td class="num">0.72</td><td class="num">0.76</td></tr></tbody></table></div>
+<p class="muted" style="color:var(--muted);font-size:.88rem">Tabla 6. Resultados globales. VP: verdaderos positivos; FP: falsos positivos; FN: omisiones. Las herramientas sin regla equivalente cuentan como omisión.</p>
+<p>CodeForensics cubrió todas las etiquetas, mientras que ruff, pylint y bandit combinados alcanzaron una exhaustividad de 0.72 (F1 de 0.76). Las diferencias no siempre son fallos de las otras herramientas: varias reglas de CodeForensics no tienen equivalente (por ejemplo, cierre de conexiones, <code>off-by-one</code>, bucles infinitos o código duplicado), y los umbrales por defecto difieren.</p>
+<div class="tablewrap"><table><thead><tr><th>Herramienta</th><th class="num">Detecta el caso con error</th><th class="num">Falsos positivos en la versión corregida</th></tr></thead><tbody><tr><td>CodeForensics</td><td class="num">42 de 42</td><td class="num">0</td></tr><tr><td>ruff</td><td class="num">28 de 42</td><td class="num">0</td></tr><tr><td>pylint</td><td class="num">15 de 42</td><td class="num">0</td></tr><tr><td>bandit</td><td class="num">13 de 42</td><td class="num">0</td></tr><tr><td>ruff + pylint + bandit</td><td class="num">29 de 42</td><td class="num">0</td></tr></tbody></table></div>
+<p class="muted" style="color:var(--muted);font-size:.88rem">Tabla 7. Fragmentos etiquetados: un caso con error y su versión corregida por regla. Se agregaron los imports necesarios para que las herramientas de línea base resolvieran los nombres.</p>
+<div class="callout"><strong class="t">Nota</strong><p>Una primera versión de esta comparación daba ventaja injusta a CodeForensics porque los fragmentos no incluían los <code>import</code> que ruff necesita para reconocer funciones como <code>subprocess.run</code>. Se detectó, se corrigió y se repitió la medición.</p></div>
+
+<h3 id="rq2">RQ2. Código humano real</h3>
+<p>Se ejecutó la herramienta sobre 24 módulos de la biblioteca estándar de Python y se revisó a mano una muestra de 44 hallazgos (hasta 2 por regla). Una sola persona hizo el juicio.</p>
+<div class="tablewrap"><table><thead><tr><th>Juicio manual</th><th class="num">Hallazgos (de 44)</th></tr></thead><tbody><tr><td>Correcto y accionable</td><td class="num">28</td></tr><tr><td>Coincide con la regla, pero es un idioma deliberado (p. ej. <code>except ImportError: pass</code>)</td><td class="num">13</td></tr><tr><td>Error de la regla (falso positivo)</td><td class="num">3</td></tr></tbody></table></div>
+<p class="muted" style="color:var(--muted);font-size:.88rem">Tabla 8. Revisión manual de la muestra.</p>
+<ul>
+  <li>Precisión según la definición de la regla: <b>93 %</b> (IC 95 %: 82-98 %).</li>
+  <li>Precisión accionable: <b>64 %</b> (IC 95 %: 49-76 %). La biblioteca estándar es código deliberado y de alta calidad, un caso difícil para esta medida.</li>
+  <li>Los 3 errores de las reglas llevaron a corregir las reglas 1.06 (recurso devuelto en una tupla) y 1.12 (el operador <code>%</code> de cadenas se confundía con módulo). La regla 3.11 queda como limitación: marca como no usada una importación que en realidad se reexporta.</li>
+</ul>
+
+<h3 id="rq3">RQ3. Origen por IA</h3>
+<p>Código humano: módulos de la biblioteca estándar (anteriores a 2022). Código de IA: programas generados por un asistente sin editar, en dos estilos (completo, con docstrings y registro; y simple, tipo script). El conjunto de desarrollo tiene 16 archivos humanos y 10 de IA. El de prueba, que no se usó para ajustar nada, tiene 8 y 4.</p>
+<figure>
+<div class="legend"><span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="var(--c1)" stroke-width="2"/></svg> Código humano</span><span><svg width="14" height="14" aria-hidden="true"><rect x="2" y="2" width="10" height="10" fill="var(--c2)"/></svg> Código generado por IA</span></div><svg class="fig" viewBox="0 0 880 330" role="img" aria-labelledby="t2 d2"><title id="t2">Probabilidad de IA estimada por archivo</title><desc id="d2">Puntos por archivo en dos paneles (desarrollo y prueba reservada). Los círculos son código humano y los cuadrados son código generado por IA. Se marcan el umbral ajustado y el umbral de 50 por ciento.</desc><text x="150" y="20" font-size="13" font-weight="600">Desarrollo (v1)</text><text x="138" y="62" font-size="12" text-anchor="end">Humano</text><line class="axis" x1="150" x2="850" y1="58" y2="58"/><circle cx="150.0" cy="42" r="5.5" fill="none" stroke="var(--c1)" stroke-width="2"/><circle cx="150.0" cy="58" r="5.5" fill="none" stroke="var(--c1)" stroke-width="2"/><circle cx="150.0" cy="74" r="5.5" fill="none" stroke="var(--c1)" stroke-width="2"/><circle cx="150.0" cy="42" r="5.5" fill="none" stroke="var(--c1)" stroke-width="2"/><circle cx="150.0" cy="58" r="5.5" fill="none" stroke="var(--c1)" stroke-width="2"/><circle cx="150.0" cy="74" r="5.5" fill="none" stroke="var(--c1)" stroke-width="2"/><circle cx="150.0" cy="42" r="5.5" fill="none" stroke="var(--c1)" stroke-width="2"/><circle cx="150.0" cy="58" r="5.5" fill="none" stroke="var(--c1)" stroke-width="2"/><circle cx="164.0" cy="74" r="5.5" fill="none" stroke="var(--c1)" stroke-width="2"/><circle cx="176.6" cy="42" r="5.5" fill="none" stroke="var(--c1)" stroke-width="2"/><circle cx="189.2" cy="58" r="5.5" fill="none" stroke="var(--c1)" stroke-width="2"/><circle cx="201.8" cy="74" r="5.5" fill="none" stroke="var(--c1)" stroke-width="2"/><circle cx="269.0" cy="42" r="5.5" fill="none" stroke="var(--c1)" stroke-width="2"/><circle cx="278.8" cy="58" r="5.5" fill="none" stroke="var(--c1)" stroke-width="2"/><circle cx="304.0" cy="74" r="5.5" fill="none" stroke="var(--c1)" stroke-width="2"/><circle cx="346.0" cy="42" r="5.5" fill="none" stroke="var(--c1)" stroke-width="2"/><text x="138" y="116" font-size="12" text-anchor="end">IA</text><line class="axis" x1="150" x2="850" y1="112" y2="112"/><rect x="144.5" y="90.5" width="11" height="11" fill="var(--c2)"/><rect x="218.7" y="106.5" width="11" height="11" fill="var(--c2)"/><rect x="264.9" y="122.5" width="11" height="11" fill="var(--c2)"/><rect x="312.5" y="90.5" width="11" height="11" fill="var(--c2)"/><rect x="315.3" y="106.5" width="11" height="11" fill="var(--c2)"/><rect x="368.5" y="122.5" width="11" height="11" fill="var(--c2)"/><rect x="564.5" y="90.5" width="11" height="11" fill="var(--c2)"/><rect x="585.5" y="106.5" width="11" height="11" fill="var(--c2)"/><rect x="607.9" y="122.5" width="11" height="11" fill="var(--c2)"/><rect x="634.5" y="90.5" width="11" height="11" fill="var(--c2)"/><line x1="224.2" x2="224.2" y1="28" y2="132" stroke="var(--muted)" stroke-dasharray="4 4"/><text class="muted" x="228.2" y="38" font-size="11">umbral ajustado (5.3)</text><line x1="850.0" x2="850.0" y1="28" y2="132" stroke="var(--bad)" stroke-width="1.5"/><text x="846.0" y="38" font-size="11" text-anchor="end" style="fill:var(--bad)">umbral de la skill (50)</text><text x="150" y="190" font-size="13" font-weight="600">Prueba reservada (v1)</text><text x="138" y="232" font-size="12" text-anchor="end">Humano</text><line class="axis" x1="150" x2="850" y1="228" y2="228"/><circle cx="150.0" cy="212" r="5.5" fill="none" stroke="var(--c1)" stroke-width="2"/><circle cx="158.4" cy="228" r="5.5" fill="none" stroke="var(--c1)" stroke-width="2"/><circle cx="236.8" cy="244" r="5.5" fill="none" stroke="var(--c1)" stroke-width="2"/><circle cx="339.0" cy="212" r="5.5" fill="none" stroke="var(--c1)" stroke-width="2"/><circle cx="343.2" cy="228" r="5.5" fill="none" stroke="var(--c1)" stroke-width="2"/><circle cx="346.0" cy="244" r="5.5" fill="none" stroke="var(--c1)" stroke-width="2"/><circle cx="361.4" cy="212" r="5.5" fill="none" stroke="var(--c1)" stroke-width="2"/><circle cx="501.4" cy="228" r="5.5" fill="none" stroke="var(--c1)" stroke-width="2"/><text x="138" y="286" font-size="12" text-anchor="end">IA</text><line class="axis" x1="150" x2="850" y1="282" y2="282"/><rect x="214.5" y="260.5" width="11" height="11" fill="var(--c2)"/><rect x="218.7" y="276.5" width="11" height="11" fill="var(--c2)"/><rect x="501.5" y="292.5" width="11" height="11" fill="var(--c2)"/><rect x="599.5" y="260.5" width="11" height="11" fill="var(--c2)"/><line x1="224.2" x2="224.2" y1="198" y2="302" stroke="var(--muted)" stroke-dasharray="4 4"/><text class="muted" x="228.2" y="208" font-size="11">umbral ajustado (5.3)</text><line x1="850.0" x2="850.0" y1="198" y2="302" stroke="var(--bad)" stroke-width="1.5"/><text x="846.0" y="208" font-size="11" text-anchor="end" style="fill:var(--bad)">umbral de la skill (50)</text><text class="muted" x="150.0" y="322" font-size="11" text-anchor="middle">0</text><text class="muted" x="290.0" y="322" font-size="11" text-anchor="middle">10</text><text class="muted" x="430.0" y="322" font-size="11" text-anchor="middle">20</text><text class="muted" x="570.0" y="322" font-size="11" text-anchor="middle">30</text><text class="muted" x="710.0" y="322" font-size="11" text-anchor="middle">40</text><text class="muted" x="850.0" y="322" font-size="11" text-anchor="middle">50</text><text class="muted" x="500" y="326" font-size="11" text-anchor="middle">Probabilidad de IA estimada (%)</text></svg>
+<figcaption><b>Figura 5.</b> Probabilidad estimada por archivo. Ningún archivo supera el umbral de 50 % definido en la skill. En la prueba reservada, el código humano y el de IA se solapan.</figcaption>
+</figure>
+<div class="tablewrap"><table><thead><tr><th>Conjunto</th><th class="num">Humano / IA</th><th class="num">AUC</th><th class="num">Umbral (%)</th><th class="num">Recall IA</th><th class="num">Especificidad</th><th class="num">Exactitud</th></tr></thead><tbody><tr><td>v0 · desarrollo (antes de corregir)</td><td class="num">16 / 10</td><td class="num">0.81</td><td class="num">50</td><td class="num">0.00</td><td class="num">1.00</td><td class="num">0.61</td></tr><tr><td>v0 · desarrollo</td><td class="num">16 / 10</td><td class="num">0.81</td><td class="num">1.1</td><td class="num">0.70</td><td class="num">0.88</td><td class="num">0.81</td></tr><tr><td>v1 · desarrollo</td><td class="num">16 / 10</td><td class="num">0.87</td><td class="num">5.3</td><td class="num">0.90</td><td class="num">0.75</td><td class="num">0.81</td></tr><tr class="best"><td>v1 · <b>prueba reservada</b></td><td class="num">8 / 4</td><td class="num">0.62</td><td class="num">5.3</td><td class="num">0.75</td><td class="num">0.25</td><td class="num">0.42</td></tr><tr><td>v1 · prueba reservada, umbral 50</td><td class="num">8 / 4</td><td class="num">0.62</td><td class="num">50</td><td class="num">0.00</td><td class="num">1.00</td><td class="num">0.67</td></tr></tbody></table></div>
+<p class="muted" style="color:var(--muted);font-size:.88rem">Tabla 9. Resultados del detector de origen. El umbral ajustado se eligió en desarrollo y se aplicó una sola vez a la prueba.</p>
+<ul>
+  <li>La primera versión (AUC 0.81) tenía un defecto: la señal de errores ortográficos se activaba en casi todos los archivos y empujaba todo hacia "humano". Se corrigió.</li>
+  <li>El AUC bajó de 0.87 en desarrollo a 0.62 en la prueba reservada: <b>apenas supera al azar</b>, con muchos falsos positivos sobre código humano.</li>
+  <li>Con el umbral de 50 %, el detector no marcó ningún programa como IA.</li>
+</ul>
+
+<h3 id="amenazas">Amenazas a la validez</h3>
+<ul>
+  <li><b>Circularidad:</b> reglas, fragmentos y programas por dominio fueron escritos por el mismo autor.</li>
+  <li><b>Un solo evaluador</b> en la revisión manual, sin medida de acuerdo entre personas.</li>
+  <li><b>Muestras pequeñas</b> (8 programas; 12 archivos de prueba para el origen) y sintéticas.</li>
+  <li><b>Corpus humano de bibliotecas</b>, no de aplicaciones; código de IA de un solo modelo, sin intentar evadir la detección.</li>
+  <li><b>Línea base con configuración por defecto</b> y equivalencias aproximadas entre códigos de regla.</li>
+  <li>No se evaluó la capa con modelo de lenguaje ni la utilidad con profesionales.</li>
+</ul>
+</section>
+
+<section id="discusion">
+<h2><span class="num">10</span>Discusión</h2>
+<ul>
+  <li><b>Lo determinista aporta.</b> Las reglas propias cubren patrones que las herramientas generales no tienen (recursos sin cerrar, <code>off-by-one</code>, duplicación, bucles sin salida) y comparten el formato de reporte, pero esa ventaja de cobertura no equivale a mayor precisión.</li>
+  <li><b>Coincidir con la regla no siempre significa un problema.</b> Un <code>except ImportError: pass</code> o un <code>exec</code> dentro de <code>timeit</code> son decisiones deliberadas. La confianza y la revisión humana siguen siendo necesarias.</li>
+  <li><b>Detectar IA en código es difícil.</b> El código corto y simple casi no deja señales, y el código humano de biblioteca (muy documentado) se parece al "estilo completo" de un asistente. Es un resultado negativo útil: justifica no basar decisiones en estas heurísticas.</li>
+  <li><b>Los umbrales importan.</b> Varias diferencias con las otras herramientas se explican por umbrales distintos, por eso son configurables.</li>
+</ul>
+</section>
+
+<section id="probar">
+<h2><span class="num">11</span>Pruébala en el navegador</h2>
+<p>No hace falta instalar nada. El probador ejecuta en tu navegador el mismo paquete de Python que la línea de comandos (mediante <a href="https://pyodide.org/">Pyodide</a>), así que el resultado es idéntico. El código que pegues <b>no se envía a ningún servidor</b>.</p>
+<div class="probador" id="probador">
+  <div class="pb-toolbar">
+    <label>Cargar un ejemplo
+      <select id="pb-ejemplo"><option value="">Elige un ejemplo…</option></select></label>
+    <label>O subir un archivo .py
+      <input type="file" id="pb-archivo" accept=".py,text/x-python"></label>
+    <label>Nombre del archivo
+      <input type="text" id="pb-nombre" value="mi_programa.py" spellcheck="false"></label>
+  </div>
+  <label for="pb-codigo" class="pb-msg">Código Python (también puedes pegarlo aquí)</label>
+  <textarea id="pb-codigo" spellcheck="false" placeholder="# Pega aquí un programa Python de 50 a 500 líneas"></textarea>
+  <fieldset class="pb-opts" style="border:0;padding:0">
+    <legend class="pb-msg" style="padding:0;margin-bottom:4px">Qué evaluar</legend>
+    <label><input type="checkbox" name="pb-practica" value="P1" checked> P1 · Fiabilidad</label>
+    <label><input type="checkbox" name="pb-practica" value="P2" checked> P2 · Seguridad</label>
+    <label><input type="checkbox" name="pb-practica" value="P3" checked> P3 · Mantenibilidad</label>
+    <label><input type="checkbox" id="pb-origen" checked> Indicio de origen por IA</label>
+  </fieldset>
+  <div class="pb-acciones">
+    <button type="button" class="btn" id="pb-analizar">Analizar</button>
+    <span id="pb-estado" class="pb-estado" role="status" aria-live="polite">La primera vez se descargan unos 10 MB; después el análisis tarda menos de un segundo.</span>
+  </div>
+  <div id="pb-resultado" hidden></div>
+</div>
+<div class="callout warn"><strong class="t">Diferencias con la instalación local</strong><p>En el navegador no se usan <code>black</code> ni <code>pyspellchecker</code> ni la verificación en PyPI (<code>--online</code>), y los paquetes de terceros importados aparecen como «no instalados». Por eso el indicio de origen por IA puede variar un poco frente a la línea de comandos con los extras instalados. Las 42 reglas y los puntajes son los mismos.</p></div>
+<p>Los mismos ejemplos se pueden descargar como archivos sueltos para probarlos con la línea de comandos: <a href="ejemplos/humano_con_errores.py" download><code>humano_con_errores.py</code></a>, <a href="ejemplos/generado_ia.py" download><code>generado_ia.py</code></a>, <a href="ejemplos/limpio.py" download><code>limpio.py</code></a>, <a href="ejemplos/A_inventario_con_problemas.py" download><code>A_inventario_con_problemas.py</code></a>, <a href="ejemplos/B_backup_con_problemas.py" download><code>B_backup_con_problemas.py</code></a>, <a href="ejemplos/C_app_con_problemas.py" download><code>C_app_con_problemas.py</code></a>, <a href="ejemplos/D_estadisticas_con_problemas.py" download><code>D_estadisticas_con_problemas.py</code></a>.</p>
+</section>
+
+<section id="uso">
+<h2><span class="num">12</span>Instalar y usar</h2>
+<p>Hay tres formas de usar CodeForensics. No hace falta descargar todo el repositorio salvo para reproducir la evaluación del artículo.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Camino</th><th>Para quién</th><th>Qué necesita</th></tr></thead>
+<tbody>
+<tr><td><b>1. Probador web</b> (sección 11)</td><td>Cualquier persona</td><td>Solo un navegador</td></tr>
+<tr><td><b>2. Línea de comandos</b></td><td>Quien quiera analizar sus propios archivos o carpetas, o usarla en integración continua</td><td>Python 3.10 o superior; un comando <code>pip</code></td></tr>
+<tr><td><b>3. Repositorio completo</b></td><td>Quien quiera reproducir la evaluación, correr las pruebas o instalar la skill</td><td>Python 3.10+, y Git o descargar el ZIP</td></tr>
+</tbody></table><caption>Tabla 10. Formas de usar la herramienta.</caption></div>
+
+<h3 id="instalar">Instalar</h3>
+<p>Requisito: Python 3.10 o superior (<code>python --version</code>). El núcleo no tiene dependencias, así que la instalación tarda segundos. No se necesita Git: se instala directamente desde el ZIP del repositorio.</p>
+<p><b>Windows (PowerShell):</b></p>
+<pre><code>py -m pip install https://github.com/alexis1026/codeforensics/archive/refs/heads/main.zip</code></pre>
+<p><b>macOS, Linux o WSL:</b></p>
+<pre><code>python3 -m pip install https://github.com/alexis1026/codeforensics/archive/refs/heads/main.zip</code></pre>
+<p>Con Git instalado también funciona <code>pip install git+https://github.com/alexis1026/codeforensics</code>. Los extras opcionales (<code>black</code>, <code>pyspellchecker</code>, <code>radon</code>) afinan el indicio de origen por IA: agrega <code>[full]</code>, por ejemplo <code>pip install "codeforensics[full] @ https://github.com/alexis1026/codeforensics/archive/refs/heads/main.zip"</code>.</p>
+
+<h3 id="comprobar">Comprobar</h3>
+<pre><code>codeforensics --version          <span class="c"># debe responder: codeforensics 0.1.0</span>
+codeforensics reglas             <span class="c"># debe listar las 42 reglas (1.01 a 3.14)</span></code></pre>
+<p>Después, descarga un ejemplo y analízalo:</p>
+<pre><code><span class="c"># Windows (PowerShell)</span>
+Invoke-WebRequest https://alexis1026.github.io/codeforensics/ejemplos/humano_con_errores.py -OutFile humano_con_errores.py
+codeforensics analizar humano_con_errores.py
+
+<span class="c"># macOS, Linux o WSL</span>
+curl -O https://alexis1026.github.io/codeforensics/ejemplos/humano_con_errores.py
+codeforensics analizar humano_con_errores.py</code></pre>
+<p>Debe mostrar un reporte con veredicto <b>Deficiente</b>, calidad global <b>5.0 / 10</b> y 14 hallazgos, entre ellos una credencial en el código (línea 2) y una consulta SQL armada por concatenación (línea 7). Es el mismo resultado que da el probador web con ese ejemplo.</p>
+<p>Opciones útiles:</p>
+<pre><code>codeforensics analizar mi_proyecto/ --salida reporte.md   <span class="c"># una carpeta, reporte a un archivo</span>
+codeforensics analizar app.py --formato json              <span class="c"># salida para otras herramientas</span>
+codeforensics analizar app.py --practicas P1,P2           <span class="c"># solo fiabilidad y seguridad</span>
+codeforensics analizar app.py --online                    <span class="c"># además verifica en PyPI los paquetes importados</span>
+codeforensics analizar app.py --fallar-en Alta            <span class="c"># código de salida 1 si hay hallazgos Alta o Crítica (CI)</span>
+codeforensics analizar app.py --config config.json        <span class="c"># umbrales propios y reglas desactivadas</span></code></pre>
+
+<h3 id="que-esperar">Qué esperar</h3>
+<p>El reporte tiene siempre la misma estructura: ficha, resumen, tablero de puntajes, origen del código, errores (P1 y P2), malas prácticas (P3) y limitaciones. Este es un extracto real (<code>examples/reportes/humano_con_errores.md</code>):</p>
+<pre><code>## 2. Resumen
+
+- **Veredicto:** Deficiente (regla de veto: hay hallazgos críticos de seguridad)
+- **Hallazgos más graves:** 2.01 Credencial literal en el código (L2), 2.03 SQL construido por concatenación o formato (L7), 1.08 Argumento mutable por defecto (L10)
+- **Probabilidad de IA:** 0.0 % (confianza: Baja)
+
+## 3. Tablero de puntajes
+
+| Indicador | Resultado |
+|---|---|
+| Probabilidad de IA | 0.0 % |
+| Errores (Crít / Alta / Media / Baja) | 2 / 3 / 4 / 0 |
+| Malas prácticas (Alta / Media / Baja) | 0 / 2 / 3 |
+| Fiabilidad y Seguridad | 14 / 100 |
+| Mantenibilidad | 94.5 / 100 |
+| **Calidad Global** | **5.0 / 10** |
+| **Veredicto** | **Deficiente** |
+</code></pre>
+<p>Cada hallazgo responde seis preguntas. Este es uno real del mismo ejemplo, no una ilustración:</p>
+<figure>
+<div class="anatomy"><div class="an-head"><code>2.03</code><b>SQL construido por concatenación o formato</b><span>P2 · Seguridad</span></div><dl><dt>Ubicación</dt><dd><code>examples/humano_con_errores.py:7</code></dd><dd class="why">dónde mirar</dd><dt>Problema</dt><dd>La consulta se arma con datos variables; usar parámetros (?)</dd><dd class="why">qué regla se cumple y por qué</dd><dt>Evidencia</dt><dd><code>cur.execute(&quot;SELECT * FROM productos WHERE nombre = &#x27;&quot; + nombre + &quot;&#x27;&quot;)</code></dd><dd class="why">la línea literal del código</dd><dt>Severidad</dt><dd><span class="sev Crítica">Crítica</span></dd><dd class="why">cuánto daño haría</dd><dt>Confianza</dt><dd>Alta</dd><dd class="why">cuánto creer el hallazgo (Media = heurística)</dd><dt>Referencia</dt><dd>CWE-89 · bandit B608</dd><dd class="why">norma o herramienta que lo respalda</dd></dl></div>
+<figcaption><b>Figura 6.</b> Anatomía de un hallazgo. La severidad dice cuánto daño haría el problema; la confianza, cuánto creer el hallazgo. Conviene revisar primero los de severidad alta y confianza media.</figcaption>
+</figure>
+
+<h3 id="si-falla">Si algo falla</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Qué ocurre</th><th>Qué hacer</th></tr></thead>
+<tbody>
+<tr><td><code>codeforensics</code> no se reconoce como comando</td><td>La carpeta de scripts de Python no está en el PATH. Usa <code>py -m codeforensics analizar archivo.py</code> (Windows) o <code>python3 -m codeforensics analizar archivo.py</code>.</td></tr>
+<tr><td><code>pip</code> dice que se requiere otra versión de Python</td><td>La herramienta necesita Python 3.10 o superior. Revisa con <code>python --version</code> e instala una versión reciente.</td></tr>
+<tr><td>El reporte muestra la regla <code>0.00 Error de sintaxis</code></td><td>El archivo no es Python 3 válido y no se puede construir su árbol sintáctico. Corrige la sintaxis o analiza otro archivo.</td></tr>
+<tr><td>Acentos o símbolos raros en la consola de Windows</td><td>Guarda el reporte en un archivo con <code>--salida reporte.md</code> y ábrelo en un editor.</td></tr>
+<tr><td>«No se encontraron archivos .py»</td><td>La ruta no existe o la carpeta no tiene archivos <code>.py</code>. Las carpetas <code>.venv</code>, <code>build</code> y similares se omiten a propósito.</td></tr>
+<tr><td>El reporte dice «verificación en PyPI desactivada»</td><td>Es el comportamiento por defecto. Agrega <code>--online</code> si tienes conexión a internet.</td></tr>
+<tr><td>El probador web se queda descargando</td><td>Necesita internet la primera vez para bajar Pyodide (unos 10 MB). Prueba en Chrome, Edge o Firefox actualizados, o usa la instalación por línea de comandos.</td></tr>
+</tbody></table><caption>Tabla 11. Problemas frecuentes y su solución.</caption></div>
+
+<h3 id="skill">Skill de Claude (complemento)</h3>
+<p>El repositorio incluye la skill <code>auditor-forense-codigo</code>, que agrega la revisión interpretativa (lógica de negocio, diseño, explicación) sobre la capa determinista. Es opcional. Para instalarla en Claude Code, copia la carpeta <code>skill/</code> del repositorio (clonado o descargado como ZIP) a una carpeta con el nombre de la skill:</p>
+<pre><code><span class="c"># Windows (PowerShell), desde la raíz del repositorio</span>
+$destino = "$HOME\.claude\skills\auditor-forense-codigo"
+New-Item -ItemType Directory -Force $destino | Out-Null
+Copy-Item -Recurse -Force .\skill\* $destino
+
+<span class="c"># macOS, Linux o WSL</span>
+mkdir -p ~/.claude/skills/auditor-forense-codigo
+cp -r skill/* ~/.claude/skills/auditor-forense-codigo/</code></pre>
+<p>Para comprobarla, abre Claude Code en un proyecto y escribe <code>/</code>: debe aparecer <code>auditor-forense-codigo</code>. Luego pide, por ejemplo, «Usa la skill auditor-forense-codigo para auditar app.py».</p>
+
+<h3 id="reproducir">Reproducir la evaluación</h3>
+<p>Solo en este caso se necesita el repositorio completo:</p>
+<pre><code>git clone https://github.com/alexis1026/codeforensics
+cd codeforensics
+pip install -e ".[full,eval]"
+pytest                                                          <span class="c"># pruebas por regla</span>
+python eval/run_rules.py --out eval/resultados/reglas.json      <span class="c"># reglas frente a ruff, pylint y bandit</span>
+python eval/run_origin.py --human eval/human --ai eval/ai --out eval/resultados/origen_v1_desarrollo.json
+python eval/run_origin.py --human eval/human_test --ai eval/ai_test --threshold 5.3 --out eval/resultados/origen_v1_prueba.json
+python eval/make_results.py                                     <span class="c"># regenera eval/RESULTADOS.md</span>
+python tools/build_site.py                                      <span class="c"># regenera esta página y el probador</span></code></pre>
+<pre><code>codeforensics/
+├── src/codeforensics/   núcleo: reglas, origen IA, puntuación, reportes, CLI
+├── tests/               pruebas por regla (caso con error y versión corregida)
+├── eval/                datos, scripts y resultados de la evaluación
+├── examples/            códigos de ejemplo y reportes generados
+├── skill/               skill de Claude (revisión asistida), complemento
+├── tools/               generador de esta página
+└── docs/                esta página, el probador web y los ejemplos (GitHub Pages)</code></pre>
+</section>
+
+<section id="evalua">
+<h2><span class="num">13</span>Evalúala tú</h2>
+<p>Si revisas este artículo, estas tareas toman unos 15 minutos y se hacen en el probador web (sección 11), sin instalar nada:</p>
+<ol>
+  <li><b>Encontrar lo más grave.</b> Carga el ejemplo «Programa con errores (escrito a mano)» y pulsa Analizar. ¿Cuál es el hallazgo más grave y en qué línea está? ¿Entiendes por qué es un problema?</li>
+  <li><b>Comparar dos programas.</b> Analiza «Programa limpio» y compáralo con el anterior. ¿El veredicto y los puntajes reflejan la diferencia que ves en el código?</li>
+  <li><b>Filtrar.</b> Desmarca P3 y vuelve a analizar el primer ejemplo. ¿Qué cambia en el reporte?</li>
+  <li><b>Tu propio código.</b> Pega un programa tuyo (o uno generado por un asistente) y revisa 5 hallazgos: ¿son correctos?, ¿son útiles?, ¿hay falsos positivos?</li>
+  <li><b>Origen por IA.</b> Mira la probabilidad y las señales. ¿Coinciden con lo que sabes de quién escribió el código?</li>
+  <li><b>Opcional:</b> instala la línea de comandos (sección 12) y repite la tarea 1 en la terminal.</li>
+</ol>
+<p>Al terminar, anota cuánto tardaste, qué te resultó confuso y qué te faltó.</p>
+</section>
+
+<section id="futuro">
+<h2><span class="num">14</span>Trabajo futuro</h2>
+<ul>
+  <li><b>Modo con modelo de lenguaje (<code>--llm</code>)</b>, con salida estructurada y verificación automática de cada hallazgo contra el código, para cubrir errores de lógica de negocio y diseño.</li>
+  <li><b>Mejor detección de origen:</b> un conjunto mayor y variado, varios modelos generadores, un clasificador entrenado o una medida basada en perplejidad.</li>
+  <li><b>Estudio con profesionales:</b> tareas de revisión con y sin la herramienta, midiendo tiempo, hallazgos y usabilidad (cuestionario SUS).</li>
+  <li><b>Integración:</b> salida SARIF, acción de GitHub y más lenguajes.</li>
+  <li><b>Validación independiente</b> de las reglas por un segundo evaluador.</li>
+</ul>
+</section>
+
+<section id="referencias" class="refs">
+<h2>Referencias</h2>
+<ol>
+  <li>MITRE. <i>Common Weakness Enumeration (CWE)</i> y <i>CWE Top 25 Most Dangerous Software Weaknesses</i>. <a href="https://cwe.mitre.org/">cwe.mitre.org</a></li>
+  <li>OWASP Foundation. <i>OWASP Top 10</i>. <a href="https://owasp.org/www-project-top-ten/">owasp.org/www-project-top-ten</a></li>
+  <li>Software Engineering Institute (Carnegie Mellon). <i>SEI CERT Coding Standards</i>. <a href="https://wiki.sei.cmu.edu/">wiki.sei.cmu.edu</a></li>
+  <li>ISO/IEC 25010:2011. <i>Systems and software engineering. Systems and software Quality Requirements and Evaluation (SQuaRE). System and software quality models.</i></li>
+  <li>Martin, R. C. (2008). <i>Clean Code: A Handbook of Agile Software Craftsmanship</i>. Prentice Hall.</li>
+  <li>Fowler, M. (2018). <i>Refactoring: Improving the Design of Existing Code</i> (2.ª ed.). Addison-Wesley.</li>
+  <li>McConnell, S. (2004). <i>Code Complete</i> (2.ª ed.). Microsoft Press.</li>
+  <li>McCabe, T. J. (1976). A Complexity Measure. <i>IEEE Transactions on Software Engineering</i>, SE-2(4), 308-320.</li>
+  <li>Campbell, G. A. (2018). <i>Cognitive Complexity: A new way of measuring understandability</i>. SonarSource.</li>
+  <li>Python Software Foundation. <a href="https://peps.python.org/pep-0008/">PEP 8</a> y <a href="https://peps.python.org/pep-0257/">PEP 257</a>.</li>
+  <li>Pearce, H., Ahmad, B., Tan, B., Dolan-Gavitt, B. y Karri, R. (2021). <i>Asleep at the Keyboard? Assessing the Security of GitHub Copilot's Code Contributions</i>. <a href="https://arxiv.org/abs/2108.09293">arXiv:2108.09293</a></li>
+  <li>Mitchell, E., Lee, Y., Khazatsky, A., Manning, C. D. y Finn, C. (2023). DetectGPT: Zero-Shot Machine-Generated Text Detection using Probability Curvature. <i>Proceedings of the 40th International Conference on Machine Learning</i>, PMLR 202:24950-24962. <a href="https://proceedings.mlr.press/v202/mitchell23a.html">proceedings.mlr.press</a></li>
+  <li>Documentación de <a href="https://docs.astral.sh/ruff/">ruff</a>, <a href="https://pylint.readthedocs.io/">pylint</a> y <a href="https://bandit.readthedocs.io/">bandit</a>, usadas como línea base.</li>
+  <li>Formato de esta página inspirado en <a href="https://luis-enrique-nr.github.io/trace-ai/">trace-ai</a> (L. E. Núñez Ramos).</li>
+</ol>
+</section>
+
+<footer>
+  <p>Código bajo licencia MIT. Esta página se genera con <code>tools/build_site.py</code> a partir de los resultados reales de la evaluación (<code>eval/resultados/</code>); las cifras no se transcriben a mano.</p>
+</footer>
+</article>
+</div>
+<script src="probador.js" defer></script>
+</body>
+</html>

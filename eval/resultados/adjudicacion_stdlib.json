@@ -1,0 +1,283 @@
+{
+ "n": 44,
+ "tp": 28,
+ "benigno": 13,
+ "fp": 3,
+ "precision_por_definicion": 0.932,
+ "ic95_definicion": [
+  0.818,
+  0.977
+ ],
+ "precision_accionable": 0.636,
+ "ic95_accionable": [
+  0.489,
+  0.762
+ ],
+ "detalle": [
+  {
+   "regla": "1.01",
+   "archivo": "timeit.py",
+   "linea": 331,
+   "juicio": "TP"
+  },
+  {
+   "regla": "1.01",
+   "archivo": "code.py",
+   "linea": 95,
+   "juicio": "TP"
+  },
+  {
+   "regla": "1.02",
+   "archivo": "code.py",
+   "linea": 153,
+   "juicio": "TP"
+  },
+  {
+   "regla": "1.02",
+   "archivo": "code.py",
+   "linea": 66,
+   "juicio": "TP"
+  },
+  {
+   "regla": "1.03",
+   "archivo": "bisect.py",
+   "linea": 113,
+   "juicio": "BENIGNO"
+  },
+  {
+   "regla": "1.03",
+   "archivo": "cmd.py",
+   "linea": 120,
+   "juicio": "BENIGNO"
+  },
+  {
+   "regla": "1.06",
+   "archivo": "shlex.py",
+   "linea": 286,
+   "juicio": "FP"
+  },
+  {
+   "regla": "1.08",
+   "archivo": "getopt.py",
+   "linea": 56,
+   "juicio": "TP"
+  },
+  {
+   "regla": "1.08",
+   "archivo": "copy.py",
+   "linea": 119,
+   "juicio": "BENIGNO"
+  },
+  {
+   "regla": "1.11",
+   "archivo": "colorsys.py",
+   "linea": 100,
+   "juicio": "BENIGNO"
+  },
+  {
+   "regla": "1.11",
+   "archivo": "colorsys.py",
+   "linea": 146,
+   "juicio": "BENIGNO"
+  },
+  {
+   "regla": "1.12",
+   "archivo": "colorsys.py",
+   "linea": 84,
+   "juicio": "BENIGNO"
+  },
+  {
+   "regla": "1.12",
+   "archivo": "poplib.py",
+   "linea": 218,
+   "juicio": "FP"
+  },
+  {
+   "regla": "2.04",
+   "archivo": "timeit.py",
+   "linea": 136,
+   "juicio": "BENIGNO"
+  },
+  {
+   "regla": "2.04",
+   "archivo": "code.py",
+   "linea": 92,
+   "juicio": "BENIGNO"
+  },
+  {
+   "regla": "2.08",
+   "archivo": "poplib.py",
+   "linea": 346,
+   "juicio": "BENIGNO"
+  },
+  {
+   "regla": "2.12",
+   "archivo": "shlex.py",
+   "linea": 344,
+   "juicio": "TP"
+  },
+  {
+   "regla": "3.01",
+   "archivo": "tabnanny.py",
+   "linea": 72,
+   "juicio": "TP"
+  },
+  {
+   "regla": "3.01",
+   "archivo": "netrc.py",
+   "linea": 94,
+   "juicio": "TP"
+  },
+  {
+   "regla": "3.02",
+   "archivo": "copy.py",
+   "linea": 248,
+   "juicio": "TP"
+  },
+  {
+   "regla": "3.02",
+   "archivo": "timeit.py",
+   "linea": 240,
+   "juicio": "TP"
+  },
+  {
+   "regla": "3.03",
+   "archivo": "netrc.py",
+   "linea": 48,
+   "juicio": "TP"
+  },
+  {
+   "regla": "3.03",
+   "archivo": "symtable.py",
+   "linea": 226,
+   "juicio": "TP"
+  },
+  {
+   "regla": "3.04",
+   "archivo": "copy.py",
+   "linea": 119,
+   "juicio": "TP"
+  },
+  {
+   "regla": "3.04",
+   "archivo": "queue.py",
+   "linea": 137,
+   "juicio": "TP"
+  },
+  {
+   "regla": "3.05",
+   "archivo": "cmd.py",
+   "linea": 98,
+   "juicio": "TP"
+  },
+  {
+   "regla": "3.05",
+   "archivo": "fnmatch.py",
+   "linea": 85,
+   "juicio": "TP"
+  },
+  {
+   "regla": "3.06",
+   "archivo": "cmd.py",
+   "linea": 52,
+   "juicio": "TP"
+  },
+  {
+   "regla": "3.06",
+   "archivo": "poplib.py",
+   "linea": 51,
+   "juicio": "TP"
+  },
+  {
+   "regla": "3.07",
+   "archivo": "hmac.py",
+   "linea": 165,
+   "juicio": "TP"
+  },
+  {
+   "regla": "3.07",
+   "archivo": "shlex.py",
+   "linea": 65,
+   "juicio": "TP"
+  },
+  {
+   "regla": "3.08",
+   "archivo": "reprlib.py",
+   "linea": 229,
+   "juicio": "TP"
+  },
+  {
+   "regla": "3.08",
+   "archivo": "poplib.py",
+   "linea": 430,
+   "juicio": "TP"
+  },
+  {
+   "regla": "3.09",
+   "archivo": "colorsys.py",
+   "linea": 95,
+   "juicio": "TP"
+  },
+  {
+   "regla": "3.09",
+   "archivo": "quopri.py",
+   "linea": 145,
+   "juicio": "TP"
+  },
+  {
+   "regla": "3.10",
+   "archivo": "linecache.py",
+   "linea": 93,
+   "juicio": "BENIGNO"
+  },
+  {
+   "regla": "3.10",
+   "archivo": "linecache.py",
+   "linea": 199,
+   "juicio": "BENIGNO"
+  },
+  {
+   "regla": "3.11",
+   "archivo": "bisect.py",
+   "linea": 112,
+   "juicio": "BENIGNO"
+  },
+  {
+   "regla": "3.11",
+   "archivo": "symtable.py",
+   "linea": 4,
+   "juicio": "FP"
+  },
+  {
+   "regla": "3.12",
+   "archivo": "colorsys.py",
+   "linea": 134,
+   "juicio": "TP"
+  },
+  {
+   "regla": "3.13",
+   "archivo": "tabnanny.py",
+   "linea": 190,
+   "juicio": "TP"
+  },
+  {
+   "regla": "3.13",
+   "archivo": "colorsys.py",
+   "linea": 48,
+   "juicio": "BENIGNO"
+  },
+  {
+   "regla": "3.14",
+   "archivo": "shlex.py",
+   "linea": 133,
+   "juicio": "TP"
+  },
+  {
+   "regla": "3.14",
+   "archivo": "code.py",
+   "linea": 333,
+   "juicio": "TP"
+  }
+ ],
+ "nota": "Juicio de una sola persona (el autor); sin segundo evaluador. Muestra de hasta 2 hallazgos por regla (semilla 7) sobre 24 archivos de la biblioteca estandar."
+}
