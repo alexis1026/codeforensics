@@ -15,7 +15,7 @@ def _handlers(ctx):
             yield node
 
 
-@rule("1.01", "P1", "except desnudo", "Media", "CWE-396 · pylint W0702 · ruff E722")
+@rule("1.01", "P1", "except desnudo", "Media", "CWE-396, pylint W0702, ruff E722")
 def bare_except(ctx):
     for h in _handlers(ctx):
         if h.type is None:
@@ -23,7 +23,7 @@ def bare_except(ctx):
 
 
 @rule("1.02", "P1", "Excepción demasiado amplia sin relanzar", "Media",
-      "CWE-396 · ruff BLE001")
+      "CWE-396, ruff BLE001")
 def broad_except(ctx):
     for h in _handlers(ctx):
         if isinstance(h.type, ast.Name) and h.type.id in BROAD:
@@ -38,7 +38,7 @@ def _trivial(stmt) -> bool:
             and (stmt.value.value is Ellipsis or isinstance(stmt.value.value, str)))
 
 
-@rule("1.03", "P1", "Excepción silenciada", "Alta", "CWE-390 · bandit B110/B112")
+@rule("1.03", "P1", "Excepción silenciada", "Alta", "CWE-390, bandit B110/B112")
 def swallowed(ctx):
     for h in _handlers(ctx):
         if h.body and all(_trivial(s) for s in h.body):
@@ -112,7 +112,7 @@ def _unmanaged(ctx, call):
     return not _closed_later(ctx, call)
 
 
-@rule("1.06", "P1", "open() sin with ni close", "Media", "CWE-772 · ruff SIM115")
+@rule("1.06", "P1", "open() sin with ni close", "Media", "CWE-772, ruff SIM115")
 def open_without_with(ctx):
     for node in ast.walk(ctx.tree):
         if isinstance(node, ast.Call) and call_name(node) in {"open", "io.open"}:
@@ -135,7 +135,7 @@ def connection_not_closed(ctx):
                 yield node.lineno, f"{call_name(node)}() nunca se cierra de forma explícita"
 
 
-@rule("1.08", "P1", "Argumento mutable por defecto", "Alta", "pylint W0102 · ruff B006")
+@rule("1.08", "P1", "Argumento mutable por defecto", "Alta", "pylint W0102, ruff B006")
 def mutable_default(ctx):
     for fn in ctx.functions():
         defaults = list(fn.args.defaults) + [d for d in fn.args.kw_defaults if d is not None]
@@ -185,7 +185,7 @@ def off_by_one(ctx):
 
 
 @rule("1.10", "P1", "Comparación incorrecta (None/booleanos/identidad)", "Media",
-      "pylint C0121 · ruff E711/E712/F632")
+      "pylint C0121, ruff E711/E712/F632")
 def bad_comparison(ctx):
     for node in ast.walk(ctx.tree):
         if not isinstance(node, ast.Compare):

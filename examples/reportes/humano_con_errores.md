@@ -2,7 +2,7 @@
 
 ## 1. Ficha
 
-- Lenguaje: Python · Líneas de código: 20 · Fecha: 2026-11-29
+- Lenguaje: Python. Líneas de código: 20. Fecha: 2026-11-30
 - Reglas evaluadas: 42 (P1 Fiabilidad, P2 Seguridad, P3 Mantenibilidad)
 
 ## 2. Resumen
@@ -25,7 +25,7 @@
 
 ## 4. A. Origen del código
 
-**Probabilidad de IA:** 0.0 % · **Confianza:** Baja · **Lectura:** Probablemente humano
+**Probabilidad de IA:** 0.0 %. **Confianza:** Baja. **Lectura:** Probablemente humano
 
 | ID | Señal | Dirección | Evidencia | Pts |
 |---|---|---|---|---|
@@ -38,28 +38,28 @@
 
 | ID | Sev. | Conf. | Línea | Evidencia | Referencia | Problema |
 |---|---|---|---|---|---|---|
-| 2.01 | Crítica | Alta | 2 | `DB_PASSWORD = "admin123"` | CWE-798 · bandit B105/B106 | 'DB_PASSWORD' contiene un valor secreto escrito en el código |
-| 2.03 | Crítica | Alta | 7 | `cur.execute("SELECT * FROM productos WHERE nombre = '" + nom` | CWE-89 · bandit B608 | La consulta se arma con datos variables; usar parámetros (?) |
-| 1.08 | Alta | Alta | 10 | `def promedio(precios, cache=[]):` | pylint W0102 · ruff B006 | El valor por defecto se comparte entre llamadas de promedio() |
+| 2.01 | Crítica | Alta | 2 | `DB_PASSWORD = "admin123"` | CWE-798, bandit B105/B106 | 'DB_PASSWORD' contiene un valor secreto escrito en el código |
+| 2.03 | Crítica | Alta | 7 | `cur.execute("SELECT * FROM productos WHERE nombre = '" + nom` | CWE-89, bandit B608 | La consulta se arma con datos variables; usar parámetros (?) |
+| 1.08 | Alta | Alta | 10 | `def promedio(precios, cache=[]):` | pylint W0102, ruff B006 | El valor por defecto se comparte entre llamadas de promedio() |
 | 1.09 | Alta | Alta | 12 | `for i in range(len(precios) + 1):` | CWE-193 | range(len(x) + k) recorre más índices de los que existen |
-| 1.03 | Alta | Alta | 22 | `except:` | CWE-390 · bandit B110/B112 | El manejador no hace nada: el error se pierde sin registro |
+| 1.03 | Alta | Alta | 22 | `except:` | CWE-390, bandit B110/B112 | El manejador no hace nada: el error se pierde sin registro |
 | 1.07 | Media | Media | 5 | `conn = sqlite3.connect("inv.db")` | CWE-772 | sqlite3.connect() nunca se cierra de forma explícita |
 | 1.12 | Media | Media | 14 | `return total / len(precios)` | CWE-369 | El divisor depende de 'precios' y no se valida que sea distinto de 0 |
-| 1.10 | Media | Alta | 18 | `if flag == True:` | pylint C0121 · ruff E711/E712/F632 | Usar 'is' (o la condición directa) en lugar de == True |
-| 1.01 | Media | Alta | 22 | `except:` | CWE-396 · pylint W0702 · ruff E722 | Captura todas las excepciones, incluidas SystemExit y KeyboardInterrupt |
+| 1.10 | Media | Alta | 18 | `if flag == True:` | pylint C0121, ruff E711/E712/F632 | Usar 'is' (o la condición directa) en lugar de == True |
+| 1.01 | Media | Alta | 22 | `except:` | CWE-396, pylint W0702, ruff E722 | Captura todas las excepciones, incluidas SystemExit y KeyboardInterrupt |
 
 ## 6. C. Malas prácticas (P3 Mantenibilidad)
 
 | ID | Sev. | Conf. | Línea | Evidencia | Referencia | Problema |
 |---|---|---|---|---|---|---|
-| 3.02 | Media | Alta | 16 | `def procesar(d, t, x, y, z, w, flag):` | pylint R0913 · ruff PLR0913 | procesar() recibe 7 parámetros (umbral 5) |
-| 3.07 | Media | Alta | 16 | `def procesar(d, t, x, y, z, w, flag):` | Clean Code cap. 2 · pylint C0103 | Nombres que no revelan su intención: d, t, x, y, z, w |
-| 3.14 | Baja | Alta | 4 | `def buscar(nombre):` | PEP 257 · pylint C0116 | 'buscar' no tiene docstring |
-| 3.14 | Baja | Alta | 10 | `def promedio(precios, cache=[]):` | PEP 257 · pylint C0116 | 'promedio' no tiene docstring |
-| 3.14 | Baja | Alta | 16 | `def procesar(d, t, x, y, z, w, flag):` | PEP 257 · pylint C0116 | 'procesar' no tiene docstring |
+| 3.02 | Media | Alta | 16 | `def procesar(d, t, x, y, z, w, flag):` | pylint R0913, ruff PLR0913 | procesar() recibe 7 parámetros (umbral 5) |
+| 3.07 | Media | Alta | 16 | `def procesar(d, t, x, y, z, w, flag):` | Clean Code cap. 2, pylint C0103 | Nombres que no revelan su intención: d, t, x, y, z, w |
+| 3.14 | Baja | Alta | 4 | `def buscar(nombre):` | PEP 257, pylint C0116 | 'buscar' no tiene docstring |
+| 3.14 | Baja | Alta | 10 | `def promedio(precios, cache=[]):` | PEP 257, pylint C0116 | 'promedio' no tiene docstring |
+| 3.14 | Baja | Alta | 16 | `def procesar(d, t, x, y, z, w, flag):` | PEP 257, pylint C0116 | 'procesar' no tiene docstring |
 
 ## 7. Limitaciones
 
 - Análisis estático de un solo archivo: el código no se ejecuta ni se valida la lógica de negocio.
 - Las reglas marcadas con confianza Media son heurísticas y pueden generar falsos positivos.
-- Origen IA: verificación en PyPI desactivada (use --online).
+- Origen IA: black no instalado; pyspellchecker no instalado; verificación en PyPI desactivada (use --online).

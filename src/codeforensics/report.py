@@ -33,7 +33,7 @@ def to_markdown(result: dict) -> str:
     e, p = sc["errors_by_severity"], sc["practices_by_severity"]
     out = [f"# Reporte de auditoría: `{result['file']}`", ""]
     out += ["## 1. Ficha", "",
-            f"- Lenguaje: Python · Líneas de código: {result['code_lines']} · Fecha: {date.today().isoformat()}",
+            f"- Lenguaje: Python. Líneas de código: {result['code_lines']}. Fecha: {date.today().isoformat()}",
             f"- Reglas evaluadas: {result['rules_evaluated']} (P1 Fiabilidad, P2 Seguridad, P3 Mantenibilidad)", ""]
     worst = ", ".join(f"{f.rule_id} {f.title} (L{f.line})" for f in findings[:3]) or "ninguno"
     out += ["## 2. Resumen", "",
@@ -52,7 +52,7 @@ def to_markdown(result: dict) -> str:
             f"| **Veredicto** | **{sc['verdict']}** |", ""]
     if origin:
         out += ["## 4. A. Origen del código", "",
-                f"**Probabilidad de IA:** {origin['probability']} % · **Confianza:** {origin['confidence']} · "
+                f"**Probabilidad de IA:** {origin['probability']} %. **Confianza:** {origin['confidence']}. "
                 f"**Lectura:** {origin['category']}", "",
                 "| ID | Señal | Dirección | Evidencia | Pts |", "|---|---|---|---|---|"]
         shown = [s for s in origin["signals"] if s["intensity"] > 0 or (s["evidence"] and s["id"] == "S9")]

@@ -2,7 +2,7 @@
 
 ## 1. Ficha
 
-- Lenguaje: Python · Líneas de código: 73 · Fecha: 2026-11-29
+- Lenguaje: Python. Líneas de código: 73. Fecha: 2026-11-30
 - Reglas evaluadas: 42 (P1 Fiabilidad, P2 Seguridad, P3 Mantenibilidad)
 
 ## 2. Resumen
@@ -25,7 +25,7 @@
 
 ## 4. A. Origen del código
 
-**Probabilidad de IA:** 35.0 % · **Confianza:** Media · **Lectura:** Indeterminado (inclina a humano)
+**Probabilidad de IA:** 35.0 %. **Confianza:** Media. **Lectura:** Indeterminado (inclina a humano)
 
 | ID | Señal | Dirección | Evidencia | Pts |
 |---|---|---|---|---|
@@ -46,10 +46,10 @@ _Sin hallazgos._
 
 | ID | Sev. | Conf. | Línea | Evidencia | Referencia | Problema |
 |---|---|---|---|---|---|---|
-| 3.11 | Baja | Alta | 9 | `from typing import Dict, List, Optional` | PEP 8 · ruff F403/F401 | El import 'Optional' no se usa |
+| 3.11 | Baja | Alta | 9 | `from typing import Dict, List, Optional` | PEP 8, ruff F403/F401 | El import 'Optional' no se usa |
 
 ## 7. Limitaciones
 
 - Análisis estático de un solo archivo: el código no se ejecuta ni se valida la lógica de negocio.
 - Las reglas marcadas con confianza Media son heurísticas y pueden generar falsos positivos.
-- Origen IA: verificación en PyPI desactivada (use --online).
+- Origen IA: black no instalado; pyspellchecker no instalado; verificación en PyPI desactivada (use --online).

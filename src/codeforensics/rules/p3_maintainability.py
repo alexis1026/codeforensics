@@ -60,7 +60,7 @@ def nesting(stmts, depth=0) -> int:
     return deepest
 
 
-@rule("3.01", "P3", "Función demasiado larga", "Media", "Clean Code · SRP")
+@rule("3.01", "P3", "Función demasiado larga", "Media", "Clean Code, SRP")
 def long_function(ctx):
     for fn in ctx.functions():
         n = _length(fn)
@@ -68,7 +68,7 @@ def long_function(ctx):
             yield fn.lineno, f"{fn.name}() tiene {n} líneas (umbral {ctx.config.max_function_lines})"
 
 
-@rule("3.02", "P3", "Demasiados parámetros", "Media", "pylint R0913 · ruff PLR0913")
+@rule("3.02", "P3", "Demasiados parámetros", "Media", "pylint R0913, ruff PLR0913")
 def many_params(ctx):
     for fn in ctx.functions():
         a = fn.args
@@ -79,7 +79,7 @@ def many_params(ctx):
             yield fn.lineno, f"{fn.name}() recibe {n} parámetros (umbral {ctx.config.max_params})"
 
 
-@rule("3.03", "P3", "Complejidad ciclomática alta", "Alta", "McCabe · ruff C901")
+@rule("3.03", "P3", "Complejidad ciclomática alta", "Alta", "McCabe, ruff C901")
 def high_complexity(ctx):
     for fn in ctx.functions():
         c = complexity(fn)
@@ -87,7 +87,7 @@ def high_complexity(ctx):
             yield fn.lineno, f"{fn.name}() tiene complejidad ciclomática {c} (umbral {ctx.config.max_complexity})"
 
 
-@rule("3.04", "P3", "Anidamiento excesivo", "Media", "pylint R1702 · Code Complete")
+@rule("3.04", "P3", "Anidamiento excesivo", "Media", "pylint R1702, Code Complete")
 def deep_nesting(ctx):
     for fn in ctx.functions():
         d = nesting(fn.body)
@@ -110,7 +110,7 @@ def many_branches(ctx):
             yield fn.lineno, f"{fn.name}() tiene {statements} sentencias (umbral {ctx.config.max_statements})"
 
 
-@rule("3.06", "P3", "Clase demasiado grande (God Object)", "Alta", "SOLID-SRP · pylint R0904")
+@rule("3.06", "P3", "Clase demasiado grande (God Object)", "Alta", "SOLID-SRP, pylint R0904")
 def god_class(ctx):
     for cls in (n for n in ast.walk(ctx.tree) if isinstance(n, ast.ClassDef)):
         methods = sum(isinstance(s, FUNC_TYPES) for s in cls.body)
@@ -121,7 +121,7 @@ def god_class(ctx):
 WEAK_NAME = re.compile(r"^(tmp|temp|foo|bar|baz|aux|stuff|thing|var\d*|val\d*|data\d+|x\d+|obj\d*|res\d+|temp\d+)$")
 
 
-@rule("3.07", "P3", "Nombres poco descriptivos", "Media", "Clean Code cap. 2 · pylint C0103")
+@rule("3.07", "P3", "Nombres poco descriptivos", "Media", "Clean Code cap. 2, pylint C0103")
 def poor_names(ctx):
     seen = set()
 
@@ -178,7 +178,7 @@ def naming_convention(ctx):
             yield node.lineno, f"La variable '{node.id}' debería usar snake_case"
 
 
-@rule("3.09", "P3", "Números mágicos", "Baja", "Clean Code · ruff PLR2004")
+@rule("3.09", "P3", "Números mágicos", "Baja", "Clean Code, ruff PLR2004")
 def magic_numbers(ctx):
     allowed = set(ctx.config.magic_allowed)
     reported = set()
@@ -200,7 +200,7 @@ def magic_numbers(ctx):
                         yield op.lineno, f"El literal {op.value!r} debería ser una constante con nombre"
 
 
-@rule("3.10", "P3", "Estado global mutable", "Media", "pylint W0603 · Code Complete")
+@rule("3.10", "P3", "Estado global mutable", "Media", "pylint W0603, Code Complete")
 def global_state(ctx):
     for node in ast.walk(ctx.tree):
         if isinstance(node, ast.Global):
@@ -225,7 +225,7 @@ def global_state(ctx):
                 yield n.lineno, f"{fn.name}() modifica la variable global '{target}'"
 
 
-@rule("3.11", "P3", "Imports problemáticos", "Baja", "PEP 8 · ruff F403/F401")
+@rule("3.11", "P3", "Imports problemáticos", "Baja", "PEP 8, ruff F403/F401")
 def imports(ctx):
     imported = {}
     for node in ast.walk(ctx.tree):
@@ -251,7 +251,7 @@ def imports(ctx):
             yield line, f"El import '{name}' no se usa"
 
 
-@rule("3.12", "P3", "Código duplicado", "Media", "DRY · pylint R0801")
+@rule("3.12", "P3", "Código duplicado", "Media", "DRY, pylint R0801")
 def duplicated_code(ctx):
     window = 3
     seen = {}
@@ -285,7 +285,7 @@ CODE_STMTS = (ast.Assign, ast.AugAssign, ast.AnnAssign, ast.Import, ast.ImportFr
               ast.For, ast.While, ast.FunctionDef, ast.ClassDef, ast.Raise, ast.Delete, ast.With, ast.Try)
 
 
-@rule("3.13", "P3", "Código comentado", "Baja", "Clean Code cap. 4 · ruff ERA001", heuristic=True)
+@rule("3.13", "P3", "Código comentado", "Baja", "Clean Code cap. 4, ruff ERA001", heuristic=True)
 def commented_code(ctx):
     try:
         tokens = list(tokenize.generate_tokens(io.StringIO(ctx.source).readline))
@@ -307,7 +307,7 @@ def commented_code(ctx):
             yield tok.start[0], f"La línea comentada parece código: '{text[:40]}'"
 
 
-@rule("3.14", "P3", "Falta de docstring en elemento público", "Baja", "PEP 257 · pylint C0116")
+@rule("3.14", "P3", "Falta de docstring en elemento público", "Baja", "PEP 257, pylint C0116")
 def missing_docstring(ctx):
     for node in ast.walk(ctx.tree):
         if not isinstance(node, (*FUNC_TYPES, ast.ClassDef)):

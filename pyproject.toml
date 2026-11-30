@@ -13,7 +13,7 @@ dependencies = []
 
 [project.optional-dependencies]
 full = ["black", "pyspellchecker", "radon"]
-eval = ["ruff", "pylint", "bandit", "pytest"]
+dev = ["pytest"]
 
 [project.scripts]
 codeforensics = "codeforensics.cli:main"

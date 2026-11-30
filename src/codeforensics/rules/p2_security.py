@@ -55,7 +55,7 @@ def _kw(call: ast.Call, name: str):
     return None
 
 
-@rule("2.01", "P2", "Credencial literal en el código", "Crítica", "CWE-798 · bandit B105/B106")
+@rule("2.01", "P2", "Credencial literal en el código", "Crítica", "CWE-798, bandit B105/B106")
 def hardcoded_secret(ctx):
     for node in ast.walk(ctx.tree):
         if isinstance(node, (ast.Assign, ast.AnnAssign)):
@@ -78,7 +78,7 @@ def hardcoded_secret(ctx):
                     yield node.lineno, f"El argumento '{k.arg}' recibe un secreto literal"
 
 
-@rule("2.02", "P2", "Credencial como valor por defecto", "Alta", "CWE-798 · bandit B107")
+@rule("2.02", "P2", "Credencial como valor por defecto", "Alta", "CWE-798, bandit B107")
 def default_secret(ctx):
     for fn in ctx.functions():
         args = fn.args
@@ -100,7 +100,7 @@ def _sql_names(ctx, scope):
     return found
 
 
-@rule("2.03", "P2", "SQL construido por concatenación o formato", "Crítica", "CWE-89 · bandit B608")
+@rule("2.03", "P2", "SQL construido por concatenación o formato", "Crítica", "CWE-89, bandit B608")
 def sql_injection(ctx):
     for node in ast.walk(ctx.tree):
         if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
@@ -113,7 +113,7 @@ def sql_injection(ctx):
             yield node.lineno, f"'{arg.id}' se construyó por concatenación/formato y se ejecuta como SQL"
 
 
-@rule("2.04", "P2", "Uso de eval/exec", "Crítica", "CWE-95 · bandit B307/B102")
+@rule("2.04", "P2", "Uso de eval/exec", "Crítica", "CWE-95, bandit B307/B102")
 def eval_exec(ctx):
     for node in ast.walk(ctx.tree):
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in {"eval", "exec"}:
@@ -123,7 +123,7 @@ def eval_exec(ctx):
 SUBPROCESS = {"run", "call", "Popen", "check_output", "check_call", "getoutput", "getstatusoutput"}
 
 
-@rule("2.05", "P2", "Ejecución insegura de comandos del sistema", "Alta", "CWE-78 · bandit B602/B605")
+@rule("2.05", "P2", "Ejecución insegura de comandos del sistema", "Alta", "CWE-78, bandit B602/B605")
 def os_command(ctx):
     for node in ast.walk(ctx.tree):
         if not isinstance(node, ast.Call):
@@ -137,7 +137,7 @@ def os_command(ctx):
                 yield node.lineno, "shell=True permite inyección de comandos"
 
 
-@rule("2.06", "P2", "Deserialización insegura (pickle/marshal)", "Alta", "CWE-502 · bandit B301")
+@rule("2.06", "P2", "Deserialización insegura (pickle/marshal)", "Alta", "CWE-502, bandit B301")
 def unsafe_pickle(ctx):
     bad = {"pickle.load", "pickle.loads", "cPickle.load", "cPickle.loads", "marshal.load",
            "marshal.loads", "shelve.open", "dill.load", "dill.loads", "jsonpickle.decode"}
@@ -146,7 +146,7 @@ def unsafe_pickle(ctx):
             yield node.lineno, f"{call_name(node)}() puede ejecutar código al deserializar"
 
 
-@rule("2.07", "P2", "yaml.load sin cargador seguro", "Alta", "CWE-502 · bandit B506")
+@rule("2.07", "P2", "yaml.load sin cargador seguro", "Alta", "CWE-502, bandit B506")
 def unsafe_yaml(ctx):
     for node in ast.walk(ctx.tree):
         if not isinstance(node, ast.Call):
@@ -160,7 +160,7 @@ def unsafe_yaml(ctx):
                 yield node.lineno, "yaml.load sin SafeLoader permite ejecutar código"
 
 
-@rule("2.08", "P2", "Algoritmo de hash débil (MD5/SHA-1)", "Media", "CWE-327/328 · bandit B324")
+@rule("2.08", "P2", "Algoritmo de hash débil (MD5/SHA-1)", "Media", "CWE-327/328, bandit B324")
 def weak_hash(ctx):
     weak = {"hashlib.md5", "hashlib.sha1"}
     for node in ast.walk(ctx.tree):
@@ -177,7 +177,7 @@ def weak_hash(ctx):
 SENSITIVE = re.compile(r"(token|passw|secret|key|otp|salt|nonce|session|csrf)", re.I)
 
 
-@rule("2.09", "P2", "random usado para valores sensibles", "Media", "CWE-330 · bandit B311")
+@rule("2.09", "P2", "random usado para valores sensibles", "Media", "CWE-330, bandit B311")
 def insecure_random(ctx):
     for node in ast.walk(ctx.tree):
         if isinstance(node, ast.Assign):
@@ -194,7 +194,7 @@ def insecure_random(ctx):
                     break
 
 
-@rule("2.10", "P2", "Verificación TLS/certificados desactivada", "Alta", "CWE-295 · bandit B501")
+@rule("2.10", "P2", "Verificación TLS/certificados desactivada", "Alta", "CWE-295, bandit B501")
 def tls_disabled(ctx):
     for node in ast.walk(ctx.tree):
         if isinstance(node, ast.Call):
@@ -211,7 +211,7 @@ def tls_disabled(ctx):
             yield node.lineno, "ssl.CERT_NONE desactiva la validación del certificado"
 
 
-@rule("2.11", "P2", "Modo depuración activo", "Media", "CWE-489 · bandit B201")
+@rule("2.11", "P2", "Modo depuración activo", "Media", "CWE-489, bandit B201")
 def debug_mode(ctx):
     for node in ast.walk(ctx.tree):
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "run":
@@ -254,7 +254,7 @@ def path_traversal(ctx):
                 yield node.lineno, "La ruta depende de la entrada del usuario sin normalizar ni validar"
 
 
-@rule("2.13", "P2", "Permisos excesivos en archivos", "Media", "CWE-732 · bandit B103")
+@rule("2.13", "P2", "Permisos excesivos en archivos", "Media", "CWE-732, bandit B103")
 def chmod_world(ctx):
     for node in ast.walk(ctx.tree):
         if isinstance(node, ast.Call) and call_name(node) in {"os.chmod", "os.fchmod"} and len(node.args) >= 2:
@@ -266,7 +266,7 @@ def chmod_world(ctx):
 HTTP = {"get", "post", "put", "delete", "patch", "head", "request", "options"}
 
 
-@rule("2.14", "P2", "Petición HTTP sin timeout", "Media", "CWE-400 · bandit B113")
+@rule("2.14", "P2", "Petición HTTP sin timeout", "Media", "CWE-400, bandit B113")
 def no_timeout(ctx):
     for node in ast.walk(ctx.tree):
         if isinstance(node, ast.Call):
