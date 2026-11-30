@@ -35,4 +35,4 @@ def analyze_source(source: str, config: Config | None = None, filename: str = "<
 
 def analyze_file(path: str | Path, config: Config | None = None) -> list[Finding]:
     path = Path(path)
-    return analyze_source(path.read_text(encoding="utf-8", errors="replace"), config, str(path))
+    return analyze_source(path.read_text(encoding="utf-8-sig", errors="replace"), config, str(path))

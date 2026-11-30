@@ -12,7 +12,7 @@
   <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-1d4e89?logo=python&logoColor=white">
   <img alt="42 reglas" src="https://img.shields.io/badge/reglas-42-1d4e89">
   <img alt="Sin dependencias" src="https://img.shields.io/badge/dependencias-ninguna-2e7d6b">
-  <img alt="89 pruebas" src="https://img.shields.io/badge/pruebas-89%20pasan-2e7d6b">
+  <img alt="90 pruebas" src="https://img.shields.io/badge/pruebas-90%20pasan-2e7d6b">
   <img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-555555">
 </p>
 

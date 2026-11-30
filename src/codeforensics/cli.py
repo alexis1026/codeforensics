@@ -33,7 +33,7 @@ def collect_files(paths: list[str]) -> list[Path]:
 
 def audit(path: Path, config: Config, with_origin: bool = True, online: bool = False,
           use_git: bool = True, practices: set[str] | None = None) -> dict:
-    source = path.read_text(encoding="utf-8", errors="replace")
+    source = path.read_text(encoding="utf-8-sig", errors="replace")
     findings = analyze_source(source, config, str(path))
     if practices:
         findings = [f for f in findings if f.practice in practices]
@@ -82,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
             print("\n† heurística (confianza media)")
         return 0
 
-    config = Config.from_dict(json.loads(Path(args.config).read_text(encoding="utf-8"))) if args.config else Config()
+    config = Config.from_dict(json.loads(Path(args.config).read_text(encoding="utf-8-sig"))) if args.config else Config()
     files = collect_files(args.rutas)
     if not files:
         print("No se encontraron archivos .py", file=sys.stderr)

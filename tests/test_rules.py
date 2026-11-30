@@ -52,3 +52,15 @@ def test_division_de_rutas_pathlib_no_es_falso_positivo():
 def test_recurso_devuelto_o_guardado_no_es_falso_positivo():
     assert "1.06" not in ids('def f(n):\n    return (n, open(n))\n')
     assert "1.07" not in ids('import sqlite3\n\nclass A:\n    def __init__(self):\n        self.db = sqlite3.connect("a.db")\n')
+
+
+def test_archivo_con_bom_utf8_se_analiza(tmp_path):
+    """Windows (Bloc de notas, PowerShell 5.1) suele guardar UTF-8 con BOM."""
+    from codeforensics.cli import audit
+    from codeforensics.models import Config
+
+    archivo = tmp_path / "con_bom.py"
+    archivo.write_bytes(b"\xef\xbb\xbf" + 'clave = "x"\npassword = "admin123"\n'.encode("utf-8"))
+    rules = {f["rule_id"] for f in audit(archivo, Config(), with_origin=False)["findings"]}
+    assert "0.00" not in rules
+    assert "2.01" in rules
