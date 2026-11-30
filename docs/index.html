@@ -6,18 +6,22 @@
 <meta name="theme-color" content="#ffffff">
 <title>CodeForensics: auditar código Python con evidencia</title>
 <meta name="description" content="Herramienta de análisis estático que identifica errores, vulnerabilidades y malas prácticas en código Python, y estima con cautela si un código parece generado con IA.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body id="top">
 <a class="skip" href="#contenido">Saltar al contenido</a>
 <header class="topbar">
-  <div class="topbar-inner">
-    <a class="brand" href="#top">CodeForensics<small>Auditoría de código con evidencia</small></a>
-    <a class="repo" href="https://github.com/alexis1026/codeforensics">Repositorio</a>
-  </div>
+  <a class="brand" href="#top"><img src="logo.svg" alt="" width="28" height="28">CodeForensics</a>
+  <a class="repo" href="https://github.com/alexis1026/codeforensics">Repositorio</a>
 </header>
 
 <div class="page">
+<aside class="sidebar">
+  <a class="side-brand" href="#top">
+    <img src="logo.svg" alt="" width="44" height="44">
+    <span><b>CodeForensics</b><small>Auditoría de código Python con evidencia</small></span>
+  </a>
 <nav class="toc" aria-label="Índice">
   <h2>Contenido</h2>
   <ol>
@@ -49,6 +53,12 @@
     <li><a href="#referencias">Referencias</a></li>
   </ol>
 </nav>
+  <div class="side-foot">
+    <a class="side-repo" href="https://github.com/alexis1026/codeforensics">Ver en GitHub</a>
+    <p>Versión 0.1.0, licencia MIT</p>
+    <p>Boza Acuña, Alexis</p>
+  </div>
+</aside>
 
 <article id="contenido">
 <header class="hero">
@@ -404,5 +414,21 @@ curl -O https://raw.githubusercontent.com/alexis1026/codeforensics/main/examples
 </footer>
 </article>
 </div>
+<script>
+// Marca en el índice la sección que se está leyendo.
+(function () {
+  var enlaces = Array.prototype.slice.call(document.querySelectorAll('.toc a[href^="#"]'));
+  var objetivos = enlaces.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+  function actualizar() {
+    var actual = 0;
+    objetivos.forEach(function (el, i) { if (el && el.getBoundingClientRect().top < 120) actual = i; });
+    enlaces.forEach(function (a, i) { a.classList.toggle('activo', i === actual); });
+    var activo = enlaces[actual];
+    if (activo && activo.scrollIntoViewIfNeeded) activo.scrollIntoViewIfNeeded(false);
+  }
+  document.addEventListener('scroll', actualizar, { passive: true });
+  actualizar();
+})();
+</script>
 </body>
 </html>

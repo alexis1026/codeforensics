@@ -1,17 +1,72 @@
-# CodeForensics
+<p align="center">
+  <img src="docs/logo.svg" alt="Logo de CodeForensics" width="110">
+</p>
 
-Auditor de código fuente Python que, sin ejecutar el programa, identifica:
+<h1 align="center">CodeForensics</h1>
 
-1. **Fiabilidad (P1):** manejo de errores y recursos, y errores de lógica típicos (14 reglas).
-2. **Seguridad (P2):** vulnerabilidades y configuraciones inseguras (14 reglas).
-3. **Mantenibilidad (P3):** complejidad, legibilidad y estructura (14 reglas).
-4. **Indicios de origen por IA:** una estimación exploratoria de si el código parece generado por un asistente.
+<p align="center">
+  <b>Auditor de código Python que encuentra errores, vulnerabilidades y malas prácticas, con la línea y la evidencia de cada hallazgo.</b>
+</p>
 
-Solo identifica y documenta; no corrige el código. Cada hallazgo indica regla, severidad, confianza, línea, evidencia y referencia (CWE, OWASP, PEP 8, Clean Code y otras).
+<p align="center">
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-1d4e89?logo=python&logoColor=white">
+  <img alt="42 reglas" src="https://img.shields.io/badge/reglas-42-1d4e89">
+  <img alt="Sin dependencias" src="https://img.shields.io/badge/dependencias-ninguna-2e7d6b">
+  <img alt="89 pruebas" src="https://img.shields.io/badge/pruebas-89%20pasan-2e7d6b">
+  <img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-555555">
+</p>
 
-Artículo y guía de uso: <https://alexis1026.github.io/codeforensics/>
+<p align="center">
+  <a href="https://alexis1026.github.io/codeforensics/"><b>Leer el artículo</b></a>
+  &nbsp;&nbsp;|&nbsp;&nbsp;
+  <a href="#instalación">Instalación</a>
+  &nbsp;&nbsp;|&nbsp;&nbsp;
+  <a href="#uso">Uso</a>
+  &nbsp;&nbsp;|&nbsp;&nbsp;
+  <a href="#reglas">Reglas</a>
+</p>
 
-**Alcance:** programas Python de un solo archivo, de unas 50 a 500 líneas. No cubre proyectos grandes con muchos archivos ni otros lenguajes.
+---
+
+## Qué hace
+
+CodeForensics lee un programa Python **sin ejecutarlo**, recorre su árbol sintáctico y responde tres preguntas:
+
+| Pregunta | Qué revisa | Ejemplos de lo que detecta |
+|---|---|---|
+| **¿Tiene errores?** | **P1, Fiabilidad** (14 reglas) | `except` vacío, archivos o conexiones sin cerrar, argumentos mutables por defecto, *off-by-one*, división por cero, bucles infinitos |
+| **¿Es seguro?** | **P2, Seguridad** (14 reglas) | Contraseñas en el código, inyección SQL, `eval`/`exec`, comandos del sistema inseguros, `pickle`, MD5/SHA-1, TLS desactivado |
+| **¿Es mantenible?** | **P3, Mantenibilidad** (14 reglas) | Funciones largas, complejidad alta, demasiados parámetros, clases gigantes, números mágicos, código duplicado |
+
+Además estima, con cautela, si el código **parece generado por un asistente de IA**. Es un indicio, no un veredicto.
+
+Solo identifica y documenta: no modifica tu código. Cada hallazgo trae la regla, la línea, la evidencia literal, la severidad, la confianza y una referencia (CWE, OWASP, PEP 8, Clean Code y otras).
+
+## Así se ve
+
+```text
+$ codeforensics analizar humano_con_errores.py
+
+## 2. Resumen
+- Veredicto: Deficiente (regla de veto: hay hallazgos críticos de seguridad)
+- Hallazgos más graves: 2.01 Credencial literal en el código (L2),
+  2.03 SQL construido por concatenación o formato (L7), 1.08 Argumento mutable por defecto (L10)
+
+## 3. Tablero de puntajes
+| Errores (Crít / Alta / Media / Baja)   | 2 / 3 / 4 / 0 |
+| Malas prácticas (Alta / Media / Baja)  | 0 / 2 / 3     |
+| Fiabilidad y Seguridad                 | 14 / 100      |
+| Mantenibilidad                         | 94.5 / 100    |
+| Calidad Global                         | 5.0 / 10      |
+
+## 5. B. Errores (P1 Fiabilidad y P2 Seguridad)
+| ID   | Sev.    | Línea | Evidencia                                         | Referencia          |
+| 2.01 | Crítica | 2     | DB_PASSWORD = "admin123"                          | CWE-798, bandit B105/B106 |
+| 2.03 | Crítica | 7     | cur.execute("SELECT * FROM productos WHERE ..."   | CWE-89, bandit B608  |
+| 1.08 | Alta    | 10    | def promedio(precios, cache=[]):                  | pylint W0102, ruff B006 |
+```
+
+El reporte completo de este ejemplo está en [`examples/reportes/humano_con_errores.md`](examples/reportes/humano_con_errores.md).
 
 ## Instalación
 
@@ -67,6 +122,9 @@ Campos disponibles: `max_function_lines`, `max_params`, `max_complexity`, `max_n
 
 ## Reglas
 
+<details>
+<summary><b>Ver las 42 reglas</b> (14 por práctica, con su severidad y referencia)</summary>
+
 | ID | Práctica | Regla | Severidad | Referencia |
 |---|---|---|---|---|
 | 1.01 | P1 | except desnudo | Media | CWE-396, pylint W0702, ruff E722 |
@@ -113,6 +171,8 @@ Campos disponibles: `max_function_lines`, `max_params`, `max_complexity`, `max_n
 | 3.14 | P3 | Falta de docstring en elemento público | Baja | PEP 257, pylint C0116 |
 
 † heurística (confianza media)
+
+</details>
 
 ## Puntuación
 
